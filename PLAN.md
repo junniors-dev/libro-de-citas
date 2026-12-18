@@ -1,4 +1,4 @@
-# Libro de citas: plan (v2, 18·12·2026)
+# Libro de citas: plan (v3, 18·12·2026)
 
 Una app para el iPhone que copia el librito de 100 citas. En cada cita se suben 2 fotos, que van a la carpeta de esa
 cita en Drive. Con las 2 fotos, la cita se marca sola como hecha. Tiene que funcionar **durante la cita**, aunque no
@@ -84,25 +84,37 @@ Cada fase se explica antes de hacerla y termina con algo que se puede ver o prob
 | # | Fase | Qué sale | Skills · plugins · MCP |
 |---|---|---|---|
 | 1 | Índice con el diseño | ✅ hecha (18·12) | `frontend-design`, navegador integrado (celular y escritorio) |
-| 2 | Repo y prueba de la API | Repo público en `junniors-dev`, clasp con `clasp login`, un `doPost` de eco y un `fetch` desde Pages que funcione en tu iPhone | `google-apps-script`*, `gh`, `postman:api-documentation` (contrato) |
-| 3 | Datos | `crearHoja()` llena la Sheet con las 100 carpetas (088 ya hecha); acción `listar` | MCP de Google Drive y Google Sheets para verificar, `anthropic-skills:google-workspace` |
-| 4 | PWA instalable y offline | manifest, iconos, service worker, caché de citas en IndexedDB, guía de "Añadir a inicio" | `pwa-development`*, `performance`, `cloudflare:web-perf` (Lighthouse) |
-| 5 | Página de cita | rutas, 2 polaroids, fecha, nota editable, "Cita al azar" abre la página | `frontend-ui-engineering`, `accessibility` |
-| 6 | Fotos y cola offline | cámara o galería, compresión, EXIF, cola en IndexedDB, subida, ver la foto sin señal | `postman:api-testing`, navegador integrado en modo iPhone y sin red |
-| 7 | Auto-completar | 2 fotos → hecha, con fecha y ✅ en la carpeta; borrar una foto → pendiente y sin ✅ | MCP de Drive para comprobar el ✅ |
-| 8 | Publicar | `security-review` y `code-review` antes de hacerlo público, README, Pages activo, vincular los 2 iPhone | `security-review`, `code-review`, `gh` |
+| 2 | Repo y prueba de la API | ✅ hecha (18·12): repo público, clasp y conexión probada desde el iPhone | `google-apps-script`, `gh` |
+| 3 | Datos | ✅ hecha (18·12): la Sheet con las 100 carpetas y la acción `listar` | MCP de Google Drive y Google Sheets |
+| 4 | PWA instalable y offline | ✅ hecha (18·12): icono, abre en modo avión | `pwa-development` |
+| 5 | Página de cita | ✅ hecha (18·12): rutas, polaroids, nota que se guarda sola | `frontend-ui-engineering`, `web-design-guidelines`, `ui-ux-pro-max` |
+| 6 | Fotos y cola offline | ✅ publicada (18·12): falta probarla en el iPhone | navegador integrado con fotos de prueba |
+| 7 | Auto-completar | 2 fotos → hecha, con la fecha de las fotos y ✅ en la carpeta; quitar una foto (a la papelera) → pendiente y sin ✅; corazones que estallan al completar; el índice se refresca al volver a la app, para ver lo que subió el otro teléfono | MCP de Drive para comprobar el ✅ |
+| 8 | Publicar y revisar | `security-review` y `code-review`, README, vincular los 2 iPhone | `security-review`, `code-review`, `gh` |
+| 9 | Álbum | una página con todas las fotos en cuadrícula, de la más nueva a la más vieja; tocar una abre su cita | `ui-ux-pro-max`, `performance` (carga perezosa) |
+| 10 | Buscar y filtrar | buscador en el índice; filtros "pendientes / hechas"; "Cita al azar" solo entre las que cumplan el filtro | `accessibility`, `web-design-guidelines` |
+| 11 | Citas propias | las 8 "Creá tu propia cita" (96–103) se pueden renombrar desde el teléfono; el servidor cambia la fila y el nombre de la carpeta | `google-apps-script`, MCP de Drive |
+| 12 | Recuerdos | al abrir: "Hoy hace un año fueron a…" con la foto; línea de tiempo de las citas hechas por fecha | `frontend-design` |
+| 13 | Agendar la próxima | botón "Agendar" en cada cita que crea un evento para el calendario del iPhone (.ics, con recordatorio), sin servidores de notificaciones | `pwa-development` |
+| 14 | El libro en PDF | una versión para imprimir: portada, cada cita con sus 2 fotos, fecha y nota; desde el iPhone, Compartir → Imprimir → Guardar PDF | `anthropic-skills:pdf` para revisar el resultado |
+| 15 | Pulido final | aviso visible "sin señal"; vibración suave al completar; prueba de rendimiento (Lighthouse); prueba de punta a punta con los 2 iPhone | `performance`, `cloudflare:web-perf`, `web-design-reviewer` |
 
-\* Skills externas que todavía no están instaladas (ver abajo).
+Notas sobre las fases nuevas:
+- **Avisos push**: el iPhone los admite en apps instaladas, pero mandarlos exige un servidor con claves VAPID y
+  cifrado que Apps Script no maneja bien. Por eso la fase 13 usa el calendario del iPhone, que avisa igual y no
+  cuesta nada.
+- Todo sigue con coste cero: GitHub Pages, Apps Script y tu Drive.
 
-## Skills externas propuestas (sin instalar)
+## Skills instaladas
 
 | Skill | Fuente | Por qué |
 |---|---|---|
 | `google-apps-script` | jezweb/claude-skills (MIT, 1,1 K★, 2,3 K instalaciones) | reglas de Apps Script: funciones con `_` no se llaman desde fuera, lecturas por lotes, cuotas |
 | `pwa-development` | alinaqi/maggy (MIT, 712★, 5,3 K instalaciones) | manifest, service worker y estrategias de caché |
 
-Leí las dos: solo traen instrucciones en markdown, sin scripts. Se instalan con
-`npx skills add jezweb/claude-skills@google-apps-script -g -y` y `npx skills add alinaqi/maggy@pwa-development -g -y`.
+Leí las dos: solo traen instrucciones en markdown, sin scripts. El 18·12 se sumaron las de diseño
+`web-design-guidelines` (Vercel), `web-design-reviewer` (GitHub) y `ui-ux-pro-max`; el script Python de esta
+última solo usa la biblioteca estándar y no se conecta a internet.
 
 ## Lo que te toca a ti
 
