@@ -35,9 +35,11 @@
     }
 
     /* Grano de papel: ruido muy suave encima de todo, sin capturar toques. */
+    /* z-index 5: encima de los nombres (que tienen z-index 1 para tapar los puntos) y debajo del botón y el aviso. */
     body::before {
       content: '';
       position: fixed;
+      z-index: 5;
       inset: 0;
       pointer-events: none;
       opacity: .35;
@@ -452,7 +454,9 @@
     // Con teléfono vinculado: primero la última copia guardada (abre al instante y sin señal),
     // después la versión del servidor, que reemplaza a la copia.
     async function iniciar() {
-      if (vincularDesdeEnlace() === 'invalido') avisar('El enlace de vinculación no es válido.');
+      const vinculo = vincularDesdeEnlace();
+      if (vinculo === 'invalido') avisar('El enlace de vinculación no es válido.');
+      if (vinculo === 'vinculado') avisar('Teléfono vinculado ❤️');
 
       if (!leerVinculo()) {
         document.getElementById('modo').hidden = false;

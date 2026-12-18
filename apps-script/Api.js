@@ -73,9 +73,8 @@ function configurar() {
     props.setProperty(PROP_TOKEN, token);
   }
   const url = URL_EXEC;
-  // Fase 2: el enlace abre la página de prueba; desde la fase 4 abrirá la app.
-  console.log('Enlace para vincular cada teléfono (no lo compartas):\n' +
-    URL_PWA + 'prueba.html#vincular=' + encodeURIComponent(url) + '&token=' + token);
+  console.log('Enlace para vincular cada teléfono (no lo compartas). Ábrelo en Safari, no en modo privado:\n' +
+    URL_PWA + '#vincular=' + encodeURIComponent(url) + '&token=' + token);
 }
 
 /** Cambia el token: los teléfonos vinculados dejan de funcionar hasta volver a vincularlos. */
