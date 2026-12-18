@@ -1,0 +1,10 @@
+# Datos personales: la lista real de citas sale de Drive y no va al repo
+web/dev/mock.js
+
+# clasp: el id del proyecto y las credenciales son de cada uno
+.clasp.json
+.clasprc.json
+
+node_modules/
+.DS_Store
+Thumbs.db

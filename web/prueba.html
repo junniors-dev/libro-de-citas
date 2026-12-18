@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Prueba de conexión · Libro de citas</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 2rem 1.25rem;
+      background: #f7eadb;
+      color: #4a2c2a;
+      font: 600 1rem/1.5 system-ui, sans-serif;
+    }
+    main { max-width: 26rem; margin: 0 auto; }
+    h1 { color: #c4122f; font-size: 1.5rem; }
+    button {
+      width: 100%;
+      padding: .9rem;
+      border: 0;
+      border-radius: 2rem;
+      background: #c4122f;
+      color: #f7eadb;
+      font: inherit;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+    button:focus-visible { outline: 3px solid #4a2c2a; outline-offset: 3px; }
+    .estado { padding: 1rem; border-radius: .6rem; background: #fff6ee; }
+    .ok { color: #1f6b3a; }
+    .mal { color: #c4122f; }
+    code { word-break: break-all; font-size: .85rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Prueba de conexión</h1>
+    <p class="estado" id="vinculo"></p>
+    <button type="button" id="probar">Probar la conexión</button>
+    <p class="estado" id="resultado" hidden></p>
+  </main>
+  <script type="module">
+    import { vincularDesdeEnlace, leerVinculo, llamar } from './js/api.js';
+
+    const textoVinculo = document.getElementById('vinculo');
+    const resultado = document.getElementById('resultado');
+    const alVincular = vincularDesdeEnlace();
+
+    function pintarVinculo() {
+      const v = leerVinculo();
+      if (alVincular === 'invalido') {
+        textoVinculo.innerHTML = '<span class="mal">El enlace de vinculación no es válido. Pide uno nuevo.</span>';
+      } else if (v) {
+        textoVinculo.innerHTML = (alVincular === 'vinculado' ? '<span class="ok">Teléfono vinculado.</span> ' : '') +
+          'API: <code></code>';
+        textoVinculo.querySelector('code').textContent = v.url.replace(/(\/s\/.{6}).+(\/exec)$/, '$1…$2');
+      } else {
+        textoVinculo.textContent = 'Este teléfono no está vinculado. Abre el enlace de vinculación que sale al ejecutar configurar().';
+      }
+    }
+
+    document.getElementById('probar').addEventListener('click', async () => {
+      resultado.hidden = false;
+      resultado.className = 'estado';
+      resultado.textContent = 'Probando…';
+      const inicio = performance.now();
+      try {
+        const datos = await llamar('ping');
+        const ms = Math.round(performance.now() - inicio);
+        resultado.className = 'estado ok';
+        resultado.textContent = `Conectado. El servidor respondió en ${ms} ms (hora del servidor: ${new Date(datos.hora).toLocaleString('es')}).`;
+      } catch (e) {
+        const motivos = {
+          sin_vincular: 'Primero vincula el teléfono con el enlace.',
+          sin_red: 'No hay conexión o el navegador bloqueó la petición (CORS).',
+          no_autorizado: 'El servidor rechazó el token. Vuelve a vincular el teléfono con el enlace actual.',
+        };
+        resultado.className = 'estado mal';
+        resultado.textContent = motivos[e.codigo] || `Error: ${e.codigo}`;
+      }
+    });
+
+    pintarVinculo();
+  </script>
+</body>
+</html>
