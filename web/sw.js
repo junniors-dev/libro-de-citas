@@ -9,16 +9,18 @@
 //
 // Al cambiar cualquier archivo de APP, sube VERSION y la ?v= en index.html y en los imports de js/.
 
-const VERSION = 'v4';
+const VERSION = 'v5';
 const CACHE_APP = `libro-app-${VERSION}`;
 const CACHE_FUENTES = 'libro-fuentes-v1';
 const APP = [
   './',
-  'css/estilos.css?v=4',
-  'js/app.js?v=4',
-  'js/api.js?v=4',
-  'js/notas.js?v=4',
-  'js/cita.js?v=4',
+  'css/estilos.css?v=5',
+  'js/app.js?v=5',
+  'js/api.js?v=5',
+  'js/notas.js?v=5',
+  'js/cita.js?v=5',
+  'js/marcos.js?v=5',
+  'js/fotos.js?v=5',
   'manifest.webmanifest',
   'iconos/apple-touch-icon.png',
   'iconos/icono-192.png',

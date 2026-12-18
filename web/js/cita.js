@@ -1,6 +1,8 @@
 // Página de una cita: corazón, título, estado, las dos polaroids, la nota y pasar de página.
 // No sabe de rutas ni del servidor: avisa con las funciones que le pasa app.js.
 
+import { prepararMarcos, pintarMarcos, fechaLarga } from './marcos.js?v=5';
+
 const $ = id => document.getElementById(id);
 const ESPERA_NOTA = 700; // ms sin escribir antes de guardar
 const CORAZON = 'M23.6 0c-3.4 0-6.3 2.7-7.6 5.6C14.7 2.7 11.8 0 8.4 0 3.8 0 0 3.8 0 8.4c0 9.4 9.5 11.9 16 21.2 6.1-9.3 16-12.1 16-21.2C32 3.8 28.2 0 23.6 0z';
@@ -9,15 +11,10 @@ let actual = null;  // la cita que se está mostrando
 let opciones = {};
 let espera = null;  // temporizador de la nota
 
-const formatoFecha = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-
-function fechaLarga(fecha) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? formatoFecha.format(new Date(fecha + 'T00:00:00Z')) : fecha;
-}
-
 /**
  * Conecta los botones una sola vez.
- * opciones: { alVolver(), alPasar(numero), alEscribirNota(cita), alTocarFoto(cita, cual) }
+ * opciones: { alVolver(), alPasar(numero), alEscribirNota(cita), alElegirFoto(cita, cual, archivo),
+ *             alFaltarFoto(cita, cual) }
  */
 export function prepararCita(op) {
   opciones = op;
@@ -28,10 +25,7 @@ export function prepararCita(op) {
       op.alPasar(Number(enlace.dataset.numero));
     });
   }
-  document.querySelector('#vista-cita .fotos').addEventListener('click', e => {
-    const marco = e.target.closest('.polaroid');
-    if (marco && actual) op.alTocarFoto(actual, Number(marco.dataset.foto));
-  });
+  prepararMarcos({ alElegirFoto: op.alElegirFoto, alFaltarFoto: op.alFaltarFoto });
 
   const nota = $('nota');
   nota.addEventListener('input', () => {
@@ -84,12 +78,15 @@ export function pintarCita(c, { anterior, siguiente }) {
     estado.append(c.fecha ? 'Hecha el ' : '', fuerte);
   } else {
     const faltan = 2 - (c.foto1 ? 1 : 0) - (c.foto2 ? 1 : 0);
-    estado.textContent = `Pendiente · ${faltan === 1 ? 'falta 1 foto' : `faltan ${faltan} fotos`}`;
+    estado.textContent = faltan === 0 ? 'Las dos fotos están listas'
+      : `Pendiente · ${faltan === 1 ? 'falta 1 foto' : `faltan ${faltan} fotos`}`;
   }
 
   const nota = $('nota');
   if (otra || document.activeElement !== nota) nota.value = c.nota || '';
   if (otra) estadoNota('');
+
+  pintarMarcos(c);
 
   pintarVecina($('anterior'), anterior, 'Anterior');
   pintarVecina($('siguiente'), siguiente, 'Siguiente');

@@ -1,9 +1,10 @@
 // Libro de citas: arranque, índice y rutas (#/ = índice, #/cita/88 = página de la cita).
 // Todas las ?v= tienen que coincidir con las de APP en sw.js.
 
-import { vincularDesdeEnlace, vincularConTexto, leerVinculo, llamar } from './api.js?v=4';
-import { notasPendientes, apuntarNota, enviarNotas } from './notas.js?v=4';
-import { prepararCita, pintarCita, soltarNota, estadoNota, marcarSorteada } from './cita.js?v=4';
+import { vincularDesdeEnlace, vincularConTexto, leerVinculo, llamar } from './api.js?v=5';
+import { notasPendientes, apuntarNota, enviarNotas } from './notas.js?v=5';
+import { prepararCita, pintarCita, soltarNota, estadoNota, marcarSorteada } from './cita.js?v=5';
+import { prepararFoto, guardarFoto, enviarFotos, bajarFoto, fotosPendientes } from './fotos.js?v=5';
 
 window.libroArranco = true;
 
@@ -43,11 +44,16 @@ function guardarCopia() {
   if (vinculado()) localStorage.setItem(CLAVE_COPIA, JSON.stringify({ citas, guardada: new Date().toISOString() }));
 }
 
-/** Las notas que aún no llegaron al servidor mandan sobre lo que diga la lista. */
-function aplicarPendientes() {
+/** Lo que todavía no llegó al servidor (notas y fotos) manda sobre lo que diga la lista. */
+async function aplicarPendientes() {
   for (const [numero, nota] of Object.entries(notasPendientes())) {
     const c = citas.find(x => x.numero === Number(numero));
     if (c) c.nota = nota;
+  }
+  const fotos = await fotosPendientes().catch(() => []);
+  for (const r of fotos) {
+    const c = citas.find(x => x.numero === r.numero);
+    if (c) c[`foto${r.cual}`] = true;
   }
 }
 
@@ -231,23 +237,70 @@ async function alEscribirNota(c) {
   if (vistaMostrada === c.numero) estadoNota(MENSAJES_NOTA[resultado]);
 }
 
-// Lo que quedó sin enviar sale al volver la señal o al volver a abrir la app.
-async function reintentarNotas() {
-  if (!vinculado() || !Object.keys(notasPendientes()).length) return;
-  const resultado = await enviarNotas();
-  if (resultado === 'ok' && typeof vistaMostrada === 'number' && $('guardado').textContent) estadoNota(MENSAJES_NOTA.ok);
+// ---------- Fotos ----------
+
+const MENSAJES_FOTO = {
+  ok: 'Foto guardada en Drive ✓',
+  sin_red: 'Sin señal: la foto quedó en el teléfono y se subirá sola.',
+  no_autorizado: 'Este teléfono ya no está vinculado: la foto quedó solo aquí.',
+  error: 'No se pudo subir la foto: se volverá a intentar.',
+};
+
+async function alElegirFoto(c, cual, archivo) {
+  avisar('Preparando la foto…');
+  let foto;
+  try {
+    foto = await prepararFoto(archivo);
+  } catch {
+    return avisar('No se pudo leer esa foto. Prueba con otra.');
+  }
+  const subir = vinculado();
+  await guardarFoto(c.numero, cual, foto, { subir });
+  navigator.storage?.persist?.().catch(() => {}); // que el sistema no borre las fotos por falta de espacio
+  c[`foto${cual}`] = true;
+  guardarCopia();
+  mostrarVista(); // corazoncitos y "falta 1 foto"
+  if (!subir) return avisar('Citas de ejemplo: la foto queda solo en este teléfono.');
+  avisar('Subiendo la foto…');
+  avisar(MENSAJES_FOTO[await enviarFotos()]);
 }
 
-addEventListener('online', reintentarNotas);
+/** Una foto que está en Drive pero no en este teléfono. Devuelve si llegó. */
+async function alFaltarFoto(c, cual) {
+  if (!vinculado()) return false;
+  try {
+    return Boolean(await bajarFoto(c.numero, cual));
+  } catch {
+    return false;
+  }
+}
+
+// ---------- Sincronizar ----------
+
+// Lo que quedó sin enviar sale al volver la señal o al volver a abrir la app.
+async function sincronizar() {
+  if (!vinculado()) return;
+  if (Object.keys(notasPendientes()).length) {
+    const resultado = await enviarNotas();
+    if (resultado === 'ok' && typeof vistaMostrada === 'number' && $('guardado').textContent) estadoNota(MENSAJES_NOTA.ok);
+  }
+  if ((await fotosPendientes().catch(() => [])).length) {
+    const resultado = await enviarFotos();
+    if (resultado === 'ok') avisar(MENSAJES_FOTO.ok);
+  }
+}
+
+addEventListener('online', sincronizar);
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') reintentarNotas();
+  if (document.visibilityState === 'visible') sincronizar();
 });
 
 prepararCita({
   alVolver: volverAlIndice,
   alPasar: pasarA,
   alEscribirNota,
-  alTocarFoto: () => avisar('Las fotos llegan en la fase 6.'),
+  alElegirFoto,
+  alFaltarFoto,
 });
 
 // ---------- Arranque ----------
@@ -267,17 +320,18 @@ async function iniciar() {
   }
 
   const copia = leerCopia();
-  if (copia) { citas = copia.citas; aplicarPendientes(); pintarIndice(); mostrarVista(); }
+  if (copia) { citas = copia.citas; await aplicarPendientes(); pintarIndice(); mostrarVista(); }
 
   await enviarNotas(); // lo escrito en este teléfono va antes de pedir la lista
 
   try {
     const { citas: delServidor } = await llamar('listar');
     citas = delServidor;
-    aplicarPendientes();
+    await aplicarPendientes();
     guardarCopia();
     pintarIndice();
     mostrarVista();
+    sincronizar(); // las fotos que quedaron en cola, sin frenar el índice
   } catch (e) {
     if (copia) {
       if (e.codigo === 'sin_red') avisar('Sin conexión: ves lo último que se guardó.');
