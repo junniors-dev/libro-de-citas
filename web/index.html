@@ -93,6 +93,16 @@
       vertical-align: -.1em;
     }
 
+    .modo {
+      max-width: 22rem;
+      margin: .9rem auto 0;
+      padding: .5rem .8rem;
+      border: 1.5px dashed var(--punteado);
+      border-radius: .6rem;
+      font-size: .85rem;
+      font-weight: 600;
+    }
+
     /* El libro: una página en el celular, dos páginas abiertas en pantallas anchas. */
     .libro {
       padding: .5rem 1rem 7rem;
@@ -322,6 +332,7 @@
       <div class="progreso-barra"><span id="barra"></span></div>
       <p><strong id="hechas">0</strong> de <span id="total">100</span></p>
     </div>
+    <p class="modo" id="modo" hidden>Citas de ejemplo: este navegador no está vinculado. Abre aquí tu enlace de vinculación.</p>
   </header>
 
   <main class="libro">
@@ -444,6 +455,7 @@
       if (vincularDesdeEnlace() === 'invalido') avisar('El enlace de vinculación no es válido.');
 
       if (!leerVinculo()) {
+        document.getElementById('modo').hidden = false;
         try { citas = await citasDePrueba(); pintarIndice(); }
         catch { mostrarError('No se pudieron cargar las citas de ejemplo.'); }
         return;
