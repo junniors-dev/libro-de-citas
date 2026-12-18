@@ -1,19 +1,20 @@
 // Service worker: guarda la app en el teléfono para que abra sin señal.
 //
-// - La app (HTML, JS, iconos): se sirve la copia guardada al instante y, si hay señal,
-//   se actualiza por detrás (stale-while-revalidate). Una versión nueva se ve al abrirla otra vez.
-// - Las fuentes de Google: igual, y se guardan la primera vez que se usan.
+// - La app (HTML, JS, iconos): se sirve la copia guardada al instante y, si hay señal, se pregunta
+//   a GitHub si hay algo nuevo (cache: 'no-cache') y se guarda por detrás. Lo nuevo se ve al abrirla otra vez.
+// - Los módulos JS se piden con ?v=N y se buscan con esa versión exacta: así el HTML y el JS
+//   guardados siempre son de la misma versión (si no, el import falla y la app no arranca).
+// - Las fuentes de Google: igual que la app, y se guardan la primera vez que se usan.
 // - Las llamadas a la API (POST a script.google.com) no pasan por aquí: siempre van a la red.
 //
-// Sube VERSION cuando cambie la lista de archivos de APP.
+// Al cambiar cualquier archivo de APP, sube VERSION y la ?v= de los imports en index.html.
 
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE_APP = `libro-app-${VERSION}`;
 const CACHE_FUENTES = 'libro-fuentes-v1';
 const APP = [
   './',
-  'index.html',
-  'js/api.js',
+  'js/api.js?v=2',
   'manifest.webmanifest',
   'iconos/apple-touch-icon.png',
   'iconos/icono-192.png',
@@ -23,7 +24,12 @@ const APP = [
 const ORIGENES_FUENTES = ['https://fonts.googleapis.com', 'https://fonts.gstatic.com'];
 
 self.addEventListener('install', evento => {
-  evento.waitUntil(caches.open(CACHE_APP).then(c => c.addAll(APP)).then(() => self.skipWaiting()));
+  // cache: 'reload' salta la caché HTTP del navegador: se guardan las versiones recién publicadas.
+  evento.waitUntil(
+    caches.open(CACHE_APP)
+      .then(c => c.addAll(APP.map(u => new Request(u, { cache: 'reload' }))))
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener('activate', evento => {
@@ -42,19 +48,21 @@ self.addEventListener('fetch', evento => {
   const url = new URL(peticion.url);
 
   if (ORIGENES_FUENTES.includes(url.origin)) {
-    evento.respondWith(copiaYActualiza(evento, CACHE_FUENTES, peticion, peticion));
+    evento.respondWith(copiaYActualiza(evento, CACHE_FUENTES, peticion, () => fetch(peticion)));
   } else if (url.origin === self.location.origin) {
     // Abrir la app (con o sin ?v=, #vincular…) siempre es la misma página.
-    const clave = peticion.mode === 'navigate' ? new Request('./') : peticion;
-    evento.respondWith(copiaYActualiza(evento, CACHE_APP, peticion, clave));
+    const navegacion = peticion.mode === 'navigate';
+    const clave = navegacion ? new Request(new URL('./', self.location).href) : peticion;
+    const red = () => fetch(navegacion ? clave.url : peticion.url, { cache: 'no-cache', credentials: 'same-origin' });
+    evento.respondWith(copiaYActualiza(evento, CACHE_APP, clave, red));
   }
 });
 
-async function copiaYActualiza(evento, nombreCache, peticion, clave) {
+async function copiaYActualiza(evento, nombreCache, clave, pedirALaRed) {
   const cache = await caches.open(nombreCache);
-  const guardada = await cache.match(clave, { ignoreSearch: true });
-  // Sin señal, fetch falla y queda en null: se usa lo guardado.
-  const deLaRed = fetch(peticion)
+  const guardada = await cache.match(clave);
+  // Sin señal, la petición falla y queda en null: se usa lo guardado.
+  const deLaRed = pedirALaRed()
     .then(async respuesta => {
       if (respuesta.ok) await cache.put(clave, respuesta.clone());
       return respuesta;

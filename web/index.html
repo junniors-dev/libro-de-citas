@@ -327,6 +327,8 @@
 
     .aviso.visible { opacity: 1; transform: translate(-50%, 0); }
 
+    .estado a { color: inherit; }
+
     .estado {
       margin: 3rem auto;
       max-width: 20rem;
@@ -400,8 +402,27 @@
 
   <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-  <script type="module">
-    import { vincularDesdeEnlace, vincularConTexto, leerVinculo, llamar } from './js/api.js';
+  <!-- Red de seguridad (script clásico): si el módulo no arranca (un import que falla, un error),
+       la app no se queda muda en "Abriendo el libro…": avisa y ofrece recargar. -->
+  <script>
+    (function () {
+      function noArranco() {
+        if (window.libroArranco) return;
+        var estado = document.getElementById('estado');
+        estado.hidden = false;
+        estado.innerHTML = 'No se pudo abrir el libro. <a href="./?recargar=' + Date.now() + '">Toca aquí para recargar</a>.';
+      }
+      window.libroNoArranco = noArranco;
+      window.addEventListener('error', noArranco); // errores de código o de un import sin export
+      setTimeout(noArranco, 8000);                 // por si se cuelga cargando
+    })();
+  </script>
+
+  <!-- onerror: un import que no se pudo descargar solo avisa en la etiqueta, no en window -->
+  <script type="module" onerror="libroNoArranco()">
+    // La ?v= tiene que coincidir con la de APP en sw.js.
+    import { vincularDesdeEnlace, vincularConTexto, leerVinculo, llamar } from './js/api.js?v=2';
+    window.libroArranco = true;
 
     const CORAZON = 'M23.6 0c-3.4 0-6.3 2.7-7.6 5.6C14.7 2.7 11.8 0 8.4 0 3.8 0 0 3.8 0 8.4c0 9.4 9.5 11.9 16 21.2 6.1-9.3 16-12.1 16-21.2C32 3.8 28.2 0 23.6 0z';
     const CLAVE_COPIA = 'libro-de-citas.citas';
