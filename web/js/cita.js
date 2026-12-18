@@ -3,6 +3,7 @@
 
 const $ = id => document.getElementById(id);
 const ESPERA_NOTA = 700; // ms sin escribir antes de guardar
+const CORAZON = 'M23.6 0c-3.4 0-6.3 2.7-7.6 5.6C14.7 2.7 11.8 0 8.4 0 3.8 0 0 3.8 0 8.4c0 9.4 9.5 11.9 16 21.2 6.1-9.3 16-12.1 16-21.2C32 3.8 28.2 0 23.6 0z';
 
 let actual = null;  // la cita que se está mostrando
 let opciones = {};
@@ -66,6 +67,14 @@ export function pintarCita(c, { anterior, siguiente }) {
   const cabecera = $('cabecera-cita');
   cabecera.classList.toggle('hecha', Boolean(c.hecha));
   if (otra) cabecera.classList.remove('sorteada');
+
+  const llenas = c.hecha ? [true, true] : [Boolean(c.foto1), Boolean(c.foto2)];
+  $('pips').replaceChildren(...llenas.map(llena => {
+    const pip = document.createElement('span');
+    pip.className = llena ? 'llena' : '';
+    pip.innerHTML = `<svg viewBox="0 0 32 30"><path d="${CORAZON}"/></svg>`;
+    return pip;
+  }));
 
   const estado = $('estado-cita');
   estado.replaceChildren();

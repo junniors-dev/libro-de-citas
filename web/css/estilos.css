@@ -1,6 +1,7 @@
 /* Libro de citas: estilos. */
 
 :root {
+  color-scheme: light; /* el modo oscuro del iPhone no repinta campos ni barras */
   --papel: #f7eadb;
   --papel-hondo: #ecd8c3;
   --tinta-roja: #c4122f;
@@ -15,7 +16,10 @@
 
 [hidden] { display: none !important; }
 
-html { scroll-behavior: smooth; }
+html {
+  scroll-behavior: smooth;
+  touch-action: manipulation; /* sin la espera del doble toque */
+}
 
 body {
   margin: 0;
@@ -46,6 +50,7 @@ body::before {
 
 h1 {
   margin: 0;
+  text-wrap: balance; /* sin una palabra sola en la última línea */
   font-family: var(--cursiva);
   font-weight: 700;
   font-size: clamp(2.6rem, 11vw, 4.2rem);
@@ -94,8 +99,9 @@ h1 {
   padding: .7rem .9rem;
   border: 1.5px dashed var(--punteado);
   border-radius: .6rem;
-  font-size: .88rem;
+  font-size: 1rem;
   font-weight: 600;
+  line-height: 1.45;
   text-align: left;
 }
 
@@ -115,6 +121,7 @@ h1 {
 }
 
 .tarjeta button {
+  min-height: 44px; /* tamaño cómodo para el dedo */
   margin-top: .6rem;
   padding: .55rem 1.1rem;
   border: 0;
@@ -192,6 +199,7 @@ h1 {
   place-items: center;
   font-weight: 800;
   font-size: .78rem;
+  font-variant-numeric: tabular-nums;
   letter-spacing: -.02em;
   color: var(--tinta-roja);
 }
@@ -231,9 +239,18 @@ h1 {
 
 .marca {
   flex: none;
-  width: 1.4rem;
-  font-size: 1.05rem;
-  text-align: center;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.marca svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--tinta-roja);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* La cita que salió al azar: su corazón late un momento. */
@@ -316,6 +333,7 @@ h1 {
 }
 
 .volver {
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   gap: .25rem;
@@ -355,8 +373,28 @@ h1 {
 
 .cabecera-cita h1:focus { outline: none; }
 
+/* Un corazoncito por foto: se llenan a medida que suben. */
+.pips {
+  display: flex;
+  justify-content: center;
+  gap: .4rem;
+  margin-top: .75rem;
+}
+
+.pips svg { width: 1.1rem; height: 1rem; overflow: visible; }
+
+.pips path {
+  fill: transparent;
+  stroke: var(--tinta-roja);
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+  transition: fill .4s ease;
+}
+
+.pips .llena path { fill: var(--tinta-roja); }
+
 .estado-cita {
-  margin: .75rem 0 0;
+  margin: .4rem 0 0;
   font-weight: 600;
   font-size: .95rem;
 }
@@ -372,6 +410,7 @@ h1 {
 }
 
 .polaroid {
+  position: relative;
   display: block;
   width: 100%;
   padding: .5rem .5rem 0;
@@ -390,6 +429,33 @@ h1 {
 .polaroid + .polaroid { transform: rotate(2deg); margin-top: .75rem; }
 
 .polaroid:active { transform: rotate(0) scale(.98); }
+
+@media (hover: hover) {
+  .polaroid:hover { transform: rotate(0) translateY(-2px); }
+}
+
+/* Cinta de papel (washi) que sujeta cada foto al libro: rosa translúcida con rayitas
+   y bordes dentados, como cortada con los dedos. */
+.polaroid::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: -.7rem;
+  left: 50%;
+  width: 46%;
+  height: 1.5rem;
+  transform: translateX(-50%) rotate(-4deg);
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, .35) 0 4px, transparent 4px 9px),
+    rgba(232, 160, 160, .62);
+  box-shadow: 0 1px 1px rgba(74, 44, 42, .12);
+  -webkit-mask: radial-gradient(circle at 0 50%, transparent 3px, #000 3.5px) left / 51% 6px repeat-y,
+                radial-gradient(circle at 100% 50%, transparent 3px, #000 3.5px) right / 51% 6px repeat-y;
+          mask: radial-gradient(circle at 0 50%, transparent 3px, #000 3.5px) left / 51% 6px repeat-y,
+                radial-gradient(circle at 100% 50%, transparent 3px, #000 3.5px) right / 51% 6px repeat-y;
+}
+
+.polaroid + .polaroid::before { transform: translateX(-50%) rotate(5deg); }
 
 .polaroid .foto {
   display: grid;
@@ -461,6 +527,9 @@ h1 {
 }
 
 .pasar a {
+  display: block;
+  min-height: 44px;
+  padding: .4rem 0;
   max-width: 48%;
   color: var(--tinta);
   font-family: var(--cursiva);
@@ -470,6 +539,10 @@ h1 {
 }
 
 .pasar a:last-child { margin-left: auto; text-align: right; }
+
+@media (hover: hover) {
+  .pasar a:hover, .volver:hover { color: var(--tinta-roja); text-decoration: underline dotted; text-underline-offset: 4px; }
+}
 
 .pasar small {
   display: block;
@@ -515,6 +588,23 @@ h1 {
 
   .azar { bottom: 2rem; }
 }
+
+/* Pasar de página: la hoja vieja se va hacia un lado y la nueva entra desde el otro. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: .32s;
+  animation-timing-function: cubic-bezier(.2, .7, .3, 1);
+}
+
+[data-paso="adelante"]::view-transition-old(root) { animation-name: hoja-sale-izquierda; }
+[data-paso="adelante"]::view-transition-new(root) { animation-name: hoja-entra-derecha; }
+[data-paso="atras"]::view-transition-old(root) { animation-name: hoja-sale-derecha; }
+[data-paso="atras"]::view-transition-new(root) { animation-name: hoja-entra-izquierda; }
+
+@keyframes hoja-sale-izquierda { to { opacity: 0; transform: translateX(-8%); } }
+@keyframes hoja-entra-derecha { from { opacity: 0; transform: translateX(8%); } }
+@keyframes hoja-sale-derecha { to { opacity: 0; transform: translateX(8%); } }
+@keyframes hoja-entra-izquierda { from { opacity: 0; transform: translateX(-8%); } }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

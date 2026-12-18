@@ -1,14 +1,16 @@
 // Libro de citas: arranque, índice y rutas (#/ = índice, #/cita/88 = página de la cita).
 // Todas las ?v= tienen que coincidir con las de APP en sw.js.
 
-import { vincularDesdeEnlace, vincularConTexto, leerVinculo, llamar } from './api.js?v=3';
-import { notasPendientes, apuntarNota, enviarNotas } from './notas.js?v=3';
-import { prepararCita, pintarCita, soltarNota, estadoNota, marcarSorteada } from './cita.js?v=3';
+import { vincularDesdeEnlace, vincularConTexto, leerVinculo, llamar } from './api.js?v=4';
+import { notasPendientes, apuntarNota, enviarNotas } from './notas.js?v=4';
+import { prepararCita, pintarCita, soltarNota, estadoNota, marcarSorteada } from './cita.js?v=4';
 
 window.libroArranco = true;
 
 const $ = id => document.getElementById(id);
 const CORAZON = 'M23.6 0c-3.4 0-6.3 2.7-7.6 5.6C14.7 2.7 11.8 0 8.4 0 3.8 0 0 3.8 0 8.4c0 9.4 9.5 11.9 16 21.2 6.1-9.3 16-12.1 16-21.2C32 3.8 28.2 0 23.6 0z';
+// Visto a mano, en tinta roja (en el iPhone el emoji ✅ sale como un cuadrado verde).
+const VISTO = '<svg viewBox="0 0 24 24"><path d="M4 13.5c2 1.2 3.6 2.9 5 5.2C11.8 12.4 15.6 7.6 20.5 4.5"/></svg>';
 const CLAVE_COPIA = 'libro-de-citas.citas';
 const TITULO = 'Índice de citas';
 
@@ -61,7 +63,7 @@ function filaCita(c) {
   b.innerHTML =
     `<span class="corazon" aria-hidden="true"><svg viewBox="0 0 32 30"><path d="${CORAZON}"/></svg><span>${c.numero}</span></span>` +
     `<span class="texto"><span class="nombre"></span></span>` +
-    `<span class="marca" aria-hidden="true">${c.hecha ? '✅' : ''}</span>`;
+    `<span class="marca" aria-hidden="true">${c.hecha ? VISTO : ''}</span>`;
   b.querySelector('.nombre').textContent = c.nombre;
   li.appendChild(b);
   return li;
@@ -109,30 +111,54 @@ function numeroEnRuta() {
   return m ? Number(m[1]) : null;
 }
 
-function mostrarVista() {
+let sortear = false; // la próxima cita que se abra salió al azar: su corazón late
+let rumbo = null;    // destino de la transición en curso
+
+/**
+ * Muestra la vista que pide la URL. Si cambia de página, lo hace como quien pasa una hoja
+ * (View Transitions), salvo con "Reducir movimiento" o si el iPhone ya animó el gesto de volver.
+ */
+function mostrarVista(sinAnimar = false) {
   const numero = numeroEnRuta();
   const i = numero === null ? -1 : citas.findIndex(c => c.numero === numero);
+  const destino = i < 0 ? 'indice' : citas[i].numero;
   const antes = vistaMostrada;
 
-  if (i < 0) {
-    vistaMostrada = 'indice';
-    $('vista-cita').hidden = true;
-    $('vista-indice').hidden = false;
-    document.title = TITULO;
-    if (typeof antes === 'number') volverAPosicion(antes);
-    return;
-  }
+  const actualizar = () => {
+    vistaMostrada = destino;
+    if (destino === 'indice') {
+      $('vista-cita').hidden = true;
+      $('vista-indice').hidden = false;
+      document.title = TITULO;
+      if (typeof antes === 'number') volverAPosicion(antes);
+      return;
+    }
+    const c = citas[i];
+    pintarCita(c, { anterior: citas[i - 1], siguiente: citas[i + 1] });
+    if (sortear) { marcarSorteada(); sortear = false; }
+    $('vista-indice').hidden = true;
+    $('vista-cita').hidden = false;
+    document.title = `${c.nombre} · Libro de citas`;
+    if (antes !== c.numero) {
+      scrollTo({ top: 0, behavior: 'instant' });
+      $('titulo-cita').focus({ preventScroll: true });
+    }
+  };
 
-  const c = citas[i];
-  pintarCita(c, { anterior: citas[i - 1], siguiente: citas[i + 1] });
-  vistaMostrada = c.numero;
-  $('vista-indice').hidden = true;
-  $('vista-cita').hidden = false;
-  document.title = `${c.nombre} · Libro de citas`;
-  if (antes !== c.numero) {
-    scrollTo({ top: 0, behavior: 'instant' });
-    $('titulo-cita').focus({ preventScroll: true });
-  }
+  // Volver dispara popstate y hashchange: si ya se está pasando a esa misma página, no se repite.
+  if (destino === rumbo) return;
+
+  const cambiaDePagina = antes !== null && antes !== destino;
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!cambiaDePagina || sinAnimar || quieto || !document.startViewTransition) return actualizar();
+
+  // Hacia delante: del índice a una cita, o a una cita de número mayor. Hacia atrás: lo contrario.
+  const adelante = destino !== 'indice' && (antes === 'indice' || destino > antes);
+  document.documentElement.dataset.paso = adelante ? 'adelante' : 'atras';
+  rumbo = destino;
+  const transicion = document.startViewTransition(actualizar);
+  transicion.ready.catch(() => {}); // si otra la interrumpe, no es un error
+  transicion.finished.finally(() => { if (rumbo === destino) rumbo = null; });
 }
 
 // De vuelta al índice: donde estaba, con el foco en la última cita que se miró.
@@ -168,15 +194,16 @@ function volverAlIndice() {
   }
 }
 
-addEventListener('popstate', mostrarVista);
-addEventListener('hashchange', mostrarVista);
+// hasUAVisualTransition: el iPhone ya animó el deslizar para volver; no se anima dos veces.
+addEventListener('popstate', e => mostrarVista(e.hasUAVisualTransition));
+addEventListener('hashchange', () => mostrarVista());
 
 function citaAlAzar() {
   const pendientes = citas.filter(c => !c.hecha);
   if (!pendientes.length) return avisar(`¡Ya hicieron las ${citas.length} citas!`);
   const c = pendientes[Math.floor(Math.random() * pendientes.length)];
+  sortear = true;
   abrirCita(c.numero);
-  marcarSorteada();
   avisar('¡Les tocó esta!');
 }
 
