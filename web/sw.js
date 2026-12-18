@@ -2,19 +2,23 @@
 //
 // - La app (HTML, JS, iconos): se sirve la copia guardada al instante y, si hay señal, se pregunta
 //   a GitHub si hay algo nuevo (cache: 'no-cache') y se guarda por detrás. Lo nuevo se ve al abrirla otra vez.
-// - Los módulos JS se piden con ?v=N y se buscan con esa versión exacta: así el HTML y el JS
+// - Los módulos JS y el CSS se piden con ?v=N y se buscan con esa versión exacta: así el HTML y el JS
 //   guardados siempre son de la misma versión (si no, el import falla y la app no arranca).
 // - Las fuentes de Google: igual que la app, y se guardan la primera vez que se usan.
 // - Las llamadas a la API (POST a script.google.com) no pasan por aquí: siempre van a la red.
 //
-// Al cambiar cualquier archivo de APP, sube VERSION y la ?v= de los imports en index.html.
+// Al cambiar cualquier archivo de APP, sube VERSION y la ?v= en index.html y en los imports de js/.
 
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE_APP = `libro-app-${VERSION}`;
 const CACHE_FUENTES = 'libro-fuentes-v1';
 const APP = [
   './',
-  'js/api.js?v=2',
+  'css/estilos.css?v=3',
+  'js/app.js?v=3',
+  'js/api.js?v=3',
+  'js/notas.js?v=3',
+  'js/cita.js?v=3',
   'manifest.webmanifest',
   'iconos/apple-touch-icon.png',
   'iconos/icono-192.png',

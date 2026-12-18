@@ -54,6 +54,8 @@ const ACCIONES_ = {
   ping: () => ({ servidor: 'libro-de-citas', hora: new Date().toISOString() }),
   /** Todas las citas, para el índice. */
   listar: () => ({ citas: listarCitas_() }),
+  /** Nota corta de una cita: { numero, nota }. */
+  guardarNota: datos => guardarNota_(datos),
 };
 
 // --- CONFIGURACIÓN INICIAL (se ejecuta a mano en el editor) ---

@@ -1,0 +1,105 @@
+// Página de una cita: corazón, título, estado, las dos polaroids, la nota y pasar de página.
+// No sabe de rutas ni del servidor: avisa con las funciones que le pasa app.js.
+
+const $ = id => document.getElementById(id);
+const ESPERA_NOTA = 700; // ms sin escribir antes de guardar
+
+let actual = null;  // la cita que se está mostrando
+let opciones = {};
+let espera = null;  // temporizador de la nota
+
+const formatoFecha = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+function fechaLarga(fecha) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? formatoFecha.format(new Date(fecha + 'T00:00:00Z')) : fecha;
+}
+
+/**
+ * Conecta los botones una sola vez.
+ * opciones: { alVolver(), alPasar(numero), alEscribirNota(cita), alTocarFoto(cita, cual) }
+ */
+export function prepararCita(op) {
+  opciones = op;
+  $('volver').addEventListener('click', () => op.alVolver());
+  for (const enlace of [$('anterior'), $('siguiente')]) {
+    enlace.addEventListener('click', e => {
+      e.preventDefault();
+      op.alPasar(Number(enlace.dataset.numero));
+    });
+  }
+  document.querySelector('#vista-cita .fotos').addEventListener('click', e => {
+    const marco = e.target.closest('.polaroid');
+    if (marco && actual) op.alTocarFoto(actual, Number(marco.dataset.foto));
+  });
+
+  const nota = $('nota');
+  nota.addEventListener('input', () => {
+    if (!actual) return;
+    actual.nota = nota.value;
+    estadoNota('');
+    clearTimeout(espera);
+    espera = setTimeout(soltarNota, ESPERA_NOTA);
+  });
+  nota.addEventListener('blur', soltarNota); // al cerrar el teclado, se guarda ya
+}
+
+/** Si hay una nota a medio escribir, la guarda ahora (antes de cambiar de página). */
+export function soltarNota() {
+  if (espera === null) return;
+  clearTimeout(espera);
+  espera = null;
+  if (actual) opciones.alEscribirNota(actual);
+}
+
+export function estadoNota(texto) {
+  $('guardado').textContent = texto;
+}
+
+/** Pinta la cita. Si es la misma que ya estaba y se está escribiendo, no pisa la nota. */
+export function pintarCita(c, { anterior, siguiente }) {
+  const otra = actual?.numero !== c.numero;
+  if (otra) soltarNota();
+  actual = c;
+
+  $('numero-cita').textContent = c.numero;
+  $('titulo-cita').textContent = c.nombre;
+  const cabecera = $('cabecera-cita');
+  cabecera.classList.toggle('hecha', Boolean(c.hecha));
+  if (otra) cabecera.classList.remove('sorteada');
+
+  const estado = $('estado-cita');
+  estado.replaceChildren();
+  if (c.hecha) {
+    const fuerte = document.createElement('strong');
+    fuerte.textContent = c.fecha ? fechaLarga(c.fecha) : 'Hecha';
+    estado.append(c.fecha ? 'Hecha el ' : '', fuerte);
+  } else {
+    const faltan = 2 - (c.foto1 ? 1 : 0) - (c.foto2 ? 1 : 0);
+    estado.textContent = `Pendiente · ${faltan === 1 ? 'falta 1 foto' : `faltan ${faltan} fotos`}`;
+  }
+
+  const nota = $('nota');
+  if (otra || document.activeElement !== nota) nota.value = c.nota || '';
+  if (otra) estadoNota('');
+
+  pintarVecina($('anterior'), anterior, 'Anterior');
+  pintarVecina($('siguiente'), siguiente, 'Siguiente');
+}
+
+function pintarVecina(enlace, cita, rotulo) {
+  enlace.hidden = !cita;
+  if (!cita) return;
+  enlace.dataset.numero = cita.numero;
+  enlace.href = `#/cita/${cita.numero}`;
+  const pequeno = document.createElement('small');
+  pequeno.textContent = `${rotulo} · ${cita.numero}`;
+  enlace.replaceChildren(pequeno, cita.nombre);
+}
+
+/** El corazón late: la cita salió al azar. */
+export function marcarSorteada() {
+  const cabecera = $('cabecera-cita');
+  cabecera.classList.remove('sorteada');
+  void cabecera.offsetWidth;
+  cabecera.classList.add('sorteada');
+}

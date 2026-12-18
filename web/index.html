@@ -17,393 +17,93 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- crossorigin: así el service worker puede guardar la hoja de estilos de las fuentes -->
   <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet" crossorigin="anonymous">
-  <style>
-    :root {
-      --papel: #f7eadb;
-      --papel-hondo: #ecd8c3;
-      --tinta-roja: #c4122f;
-      --tinta: #4a2c2a;
-      --punteado: #b98f80;
-      --rosa: #e8c2b6;
-      --cursiva: 'Dancing Script', 'Brush Script MT', cursive;
-      --letra: 'Nunito', system-ui, sans-serif;
-    }
-
-    * { box-sizing: border-box; }
-
-    [hidden] { display: none !important; }
-
-    html { scroll-behavior: smooth; }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: var(--papel);
-      color: var(--tinta);
-      font-family: var(--letra);
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    /* Grano de papel: ruido muy suave encima de todo, sin capturar toques. */
-    /* z-index 5: encima de los nombres (que tienen z-index 1 para tapar los puntos) y debajo del botón y el aviso. */
-    body::before {
-      content: '';
-      position: fixed;
-      z-index: 5;
-      inset: 0;
-      pointer-events: none;
-      opacity: .35;
-      mix-blend-mode: multiply;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .4 0 0 0 0 .3 0 0 0 .18 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    }
-
-    .portada {
-      padding: 2.5rem 1.5rem 1rem;
-      text-align: center;
-    }
-
-    h1 {
-      margin: 0;
-      font-family: var(--cursiva);
-      font-weight: 700;
-      font-size: clamp(2.6rem, 11vw, 4.2rem);
-      line-height: 1;
-      color: var(--tinta-roja);
-    }
-
-    .progreso {
-      max-width: 22rem;
-      margin: 1.25rem auto 0;
-    }
-
-    .progreso-barra {
-      height: .5rem;
-      border-radius: 1rem;
-      background: var(--rosa);
-      overflow: hidden;
-    }
-
-    .progreso-barra span {
-      display: block;
-      height: 100%;
-      width: 0;
-      border-radius: inherit;
-      background: var(--tinta-roja);
-      transition: width .8s ease;
-    }
-
-    .progreso p {
-      margin: .5rem 0 0;
-      font-size: .95rem;
-      font-weight: 600;
-    }
-
-    .progreso strong {
-      font-family: var(--cursiva);
-      font-size: 1.7rem;
-      color: var(--tinta-roja);
-      vertical-align: -.1em;
-    }
-
-    /* Tarjetas de aviso bajo el progreso: vincular el teléfono e instalar la app. */
-    .tarjeta {
-      max-width: 22rem;
-      margin: .9rem auto 0;
-      padding: .7rem .9rem;
-      border: 1.5px dashed var(--punteado);
-      border-radius: .6rem;
-      font-size: .88rem;
-      font-weight: 600;
-      text-align: left;
-    }
-
-    .tarjeta p { margin: 0 0 .6rem; }
-
-    .tarjeta label { display: block; margin-bottom: .3rem; }
-
-    .tarjeta input {
-      width: 100%;
-      padding: .6rem .7rem;
-      border: 1.5px solid var(--punteado);
-      border-radius: .5rem;
-      background: #fffaf4;
-      color: var(--tinta);
-      font: inherit;
-      font-size: 16px; /* con menos de 16 px, el iPhone hace zoom al escribir */
-    }
-
-    .tarjeta button {
-      margin-top: .6rem;
-      padding: .55rem 1.1rem;
-      border: 0;
-      border-radius: 2rem;
-      background: var(--tinta-roja);
-      color: var(--papel);
-      font: inherit;
-      cursor: pointer;
-    }
-
-    .tarjeta :focus-visible { outline: 2px dashed var(--tinta-roja); outline-offset: 2px; }
-
-    /* El libro: una página en el celular, dos páginas abiertas en pantallas anchas. */
-    .libro {
-      padding: .5rem 1rem 7rem;
-    }
-
-    .indice {
-      list-style: none;
-      margin: 0 auto;
-      padding: 0;
-      max-width: 32rem;
-    }
-
-    .indice li { break-inside: avoid; }
-
-    .cita {
-      display: flex;
-      align-items: center;
-      gap: .6rem;
-      width: 100%;
-      padding: .3rem .25rem;
-      border: 0;
-      border-radius: .6rem;
-      background: none;
-      color: inherit;
-      font: inherit;
-      text-align: left;
-      cursor: pointer;
-    }
-
-    .corazon svg { transition: transform .2s ease; }
-    .cita:hover .corazon svg { transform: scale(1.08); }
-
-    .cita:focus-visible {
-      outline: 2px dashed var(--tinta-roja);
-      outline-offset: 2px;
-    }
-
-    .corazon {
-      position: relative;
-      flex: none;
-      width: 2.5rem;
-      height: 2.3rem;
-    }
-
-    .corazon svg {
-      width: 100%;
-      height: 100%;
-      overflow: visible;
-    }
-
-    .corazon path {
-      fill: var(--papel);
-      stroke: var(--tinta-roja);
-      stroke-width: 2.2;
-      stroke-linejoin: round;
-      transition: fill .4s ease;
-    }
-
-    .corazon span {
-      position: absolute;
-      inset: 0 0 .25rem;
-      display: grid;
-      place-items: center;
-      font-weight: 800;
-      font-size: .78rem;
-      letter-spacing: -.02em;
-      color: var(--tinta-roja);
-    }
-
-    .hecha .corazon path { fill: var(--tinta-roja); }
-    .hecha .corazon span { color: var(--papel); }
-
-    /* Línea punteada de índice: corre por debajo de toda la última línea, y el nombre
-       la tapa con fondo de papel, así los puntos siguen justo después de la última palabra. */
-    .texto {
-      position: relative;
-      flex: 1;
-      min-width: 0;
-      font-family: var(--cursiva);
-      font-weight: 500;
-      font-size: 1.4rem;
-      line-height: 1.2;
-    }
-
-    .texto::after {
-      content: '';
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: .3em;
-      border-bottom: 2.5px dotted var(--punteado);
-    }
-
-    .nombre {
-      position: relative;
-      z-index: 1;
-      padding-right: .3em;
-      background: var(--papel);
-      -webkit-box-decoration-break: clone;
-      box-decoration-break: clone;
-    }
-
-    .marca {
-      flex: none;
-      width: 1.4rem;
-      font-size: 1.05rem;
-      text-align: center;
-    }
-
-    /* La cita que salió al azar late un momento. */
-    .elegida { animation: lavado 2.4s ease; }
-    .elegida .nombre { animation: lavado-nombre 2.4s ease; }
-    .elegida .corazon svg { animation: latido .8s ease 3; }
-
-    @keyframes latido {
-      0%, 100% { transform: scale(1); }
-      30% { transform: scale(1.25); }
-      60% { transform: scale(.95); }
-    }
-
-    /* #f1d0c6 = el papel con un 12 % de tinta roja. */
-    @keyframes lavado {
-      0%, 70% { background: #f1d0c6; }
-      100% { background: transparent; }
-    }
-
-    @keyframes lavado-nombre {
-      0%, 70% { background: #f1d0c6; }
-      100% { background: var(--papel); }
-    }
-
-    .azar {
-      position: fixed;
-      z-index: 10;
-      left: 50%;
-      bottom: calc(1.25rem + env(safe-area-inset-bottom));
-      transform: translateX(-50%);
-      display: flex;
-      align-items: center;
-      gap: .5rem;
-      padding: .85rem 1.5rem;
-      border: 0;
-      border-radius: 2rem;
-      background: var(--tinta-roja);
-      color: var(--papel);
-      font-family: var(--cursiva);
-      font-weight: 700;
-      font-size: 1.45rem;
-      box-shadow: 0 6px 18px rgba(74, 44, 42, .28);
-      cursor: pointer;
-    }
-
-    .azar:active { transform: translateX(-50%) scale(.97); }
-
-    .azar:focus-visible {
-      outline: 3px solid var(--tinta);
-      outline-offset: 3px;
-    }
-
-    .azar svg { width: 1.2rem; height: 1.1rem; fill: currentColor; }
-
-    .aviso {
-      position: fixed;
-      z-index: 10;
-      left: 50%;
-      bottom: calc(5.5rem + env(safe-area-inset-bottom));
-      transform: translate(-50%, 1rem);
-      max-width: calc(100% - 2rem);
-      padding: .6rem 1rem;
-      border-radius: .6rem;
-      background: var(--tinta);
-      color: var(--papel);
-      font-size: .9rem;
-      font-weight: 600;
-      text-align: center;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity .25s, transform .25s;
-    }
-
-    .aviso.visible { opacity: 1; transform: translate(-50%, 0); }
-
-    .estado a { color: inherit; }
-
-    .estado {
-      margin: 3rem auto;
-      max-width: 20rem;
-      text-align: center;
-      font-family: var(--cursiva);
-      font-size: 1.6rem;
-      color: var(--tinta-roja);
-    }
-
-    @media (min-width: 860px) {
-      .libro {
-        max-width: 68rem;
-        margin: 1rem auto 3rem;
-        padding: 3rem 3.5rem 4rem;
-        border-radius: .4rem;
-        background:
-          linear-gradient(90deg, transparent 47%, rgba(74, 44, 42, .07) 50%, transparent 53%),
-          var(--papel);
-        box-shadow:
-          0 1px 0 var(--papel-hondo),
-          0 18px 40px rgba(74, 44, 42, .14);
-      }
-
-      body { background: var(--papel-hondo); }
-
-      .indice {
-        max-width: none;
-        columns: 2;
-        column-gap: 7rem;
-      }
-
-      .azar { bottom: 2rem; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      *, *::before, *::after { animation: none !important; transition: none !important; }
-    }
-  </style>
+  <link rel="stylesheet" href="css/estilos.css?v=3">
 </head>
 <body>
-  <header class="portada">
-    <h1>Índice de citas</h1>
-    <div class="progreso" role="progressbar" aria-label="Citas hechas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-      <div class="progreso-barra"><span id="barra"></span></div>
-      <p><strong id="hechas">0</strong> de <span id="total">100</span></p>
-    </div>
-    <div class="tarjeta" id="modo" hidden>
-      <p>Citas de ejemplo: este teléfono todavía no está vinculado.</p>
-      <form id="form-vincular">
-        <label for="enlace">Pega tu enlace de vinculación</label>
-        <input id="enlace" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…#vincular=…">
-        <button type="submit">Vincular</button>
-      </form>
-    </div>
-    <div class="tarjeta" id="instalar" hidden>
-      <p>Instálala para que abra sin señal en la cita: toca <strong>Compartir</strong> (el cuadrado con la flecha hacia arriba) y luego <strong>Añadir a pantalla de inicio</strong>.</p>
-      <button type="button" id="cerrar-instalar">Entendido</button>
-    </div>
-  </header>
+  <!-- Vista 1: el índice -->
+  <div id="vista-indice">
+    <header class="portada">
+      <h1>Índice de citas</h1>
+      <div class="progreso" role="progressbar" aria-label="Citas hechas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="progreso-barra"><span id="barra"></span></div>
+        <p><strong id="hechas">0</strong> de <span id="total">100</span></p>
+      </div>
+      <div class="tarjeta" id="modo" hidden>
+        <p>Citas de ejemplo: este teléfono todavía no está vinculado.</p>
+        <form id="form-vincular">
+          <label for="enlace">Pega tu enlace de vinculación</label>
+          <input id="enlace" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…#vincular=…">
+          <button type="submit">Vincular</button>
+        </form>
+      </div>
+      <div class="tarjeta" id="instalar" hidden>
+        <p>Instálala para que abra sin señal en la cita: toca <strong>Compartir</strong> (el cuadrado con la flecha hacia arriba) y luego <strong>Añadir a pantalla de inicio</strong>.</p>
+        <button type="button" id="cerrar-instalar">Entendido</button>
+      </div>
+    </header>
 
-  <main class="libro">
-    <p class="estado" id="estado">Abriendo el libro…</p>
-    <ol class="indice" id="indice" hidden></ol>
+    <main class="libro">
+      <p class="estado" id="estado">Abriendo el libro…</p>
+      <ol class="indice" id="indice" hidden></ol>
+    </main>
+
+    <button class="azar" id="azar" type="button" hidden>
+      <svg viewBox="0 0 32 30" aria-hidden="true"><path d="M23.6 0c-3.4 0-6.3 2.7-7.6 5.6C14.7 2.7 11.8 0 8.4 0 3.8 0 0 3.8 0 8.4c0 9.4 9.5 11.9 16 21.2 6.1-9.3 16-12.1 16-21.2C32 3.8 28.2 0 23.6 0z"/></svg>
+      Cita al azar
+    </button>
+  </div>
+
+  <!-- Vista 2: la página de una cita (#/cita/88) -->
+  <main class="hoja" id="vista-cita" hidden>
+    <button class="volver" id="volver" type="button">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Índice
+    </button>
+
+    <article aria-labelledby="titulo-cita">
+      <header class="cabecera-cita" id="cabecera-cita">
+        <span class="corazon" aria-hidden="true">
+          <svg viewBox="0 0 32 30"><path d="M23.6 0c-3.4 0-6.3 2.7-7.6 5.6C14.7 2.7 11.8 0 8.4 0 3.8 0 0 3.8 0 8.4c0 9.4 9.5 11.9 16 21.2 6.1-9.3 16-12.1 16-21.2C32 3.8 28.2 0 23.6 0z"/></svg>
+          <span id="numero-cita"></span>
+        </span>
+        <h1 id="titulo-cita" tabindex="-1"></h1>
+        <p class="estado-cita" id="estado-cita"></p>
+      </header>
+
+      <div class="fotos">
+        <button class="polaroid" type="button" data-foto="1" aria-label="Foto 1: agregar una foto">
+          <span class="foto">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            Toca para agregar una foto
+          </span>
+          <span class="pie" aria-hidden="true">Foto 1</span>
+        </button>
+        <button class="polaroid" type="button" data-foto="2" aria-label="Foto 2: agregar una foto">
+          <span class="foto">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            Toca para agregar una foto
+          </span>
+          <span class="pie" aria-hidden="true">Foto 2</span>
+        </button>
+      </div>
+
+      <div class="nota">
+        <label for="nota">Nuestra nota</label>
+        <textarea id="nota" rows="3" maxlength="500" placeholder="Lo que no queremos olvidar…"></textarea>
+        <p class="guardado" id="guardado" aria-live="polite"></p>
+      </div>
+
+      <nav class="pasar" aria-label="Otras citas">
+        <a id="anterior" href="#/"></a>
+        <a id="siguiente" href="#/"></a>
+      </nav>
+    </article>
   </main>
-
-  <button class="azar" id="azar" type="button" hidden>
-    <svg viewBox="0 0 32 30" aria-hidden="true"><path d="M23.6 0c-3.4 0-6.3 2.7-7.6 5.6C14.7 2.7 11.8 0 8.4 0 3.8 0 0 3.8 0 8.4c0 9.4 9.5 11.9 16 21.2 6.1-9.3 16-12.1 16-21.2C32 3.8 28.2 0 23.6 0z"/></svg>
-    Cita al azar
-  </button>
 
   <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-  <!-- Red de seguridad (script clásico): si el módulo no arranca (un import que falla, un error),
-       la app no se queda muda en "Abriendo el libro…": avisa y ofrece recargar. -->
+  <!-- Red de seguridad (script clásico): si la app no arranca (un archivo que no llegó, un error),
+       no se queda muda en "Abriendo el libro…": avisa y ofrece recargar. -->
   <script>
     (function () {
       function noArranco() {
@@ -418,172 +118,8 @@
     })();
   </script>
 
-  <!-- onerror: un import que no se pudo descargar solo avisa en la etiqueta, no en window -->
-  <script type="module" onerror="libroNoArranco()">
-    // La ?v= tiene que coincidir con la de APP en sw.js.
-    import { vincularDesdeEnlace, vincularConTexto, leerVinculo, llamar } from './js/api.js?v=2';
-    window.libroArranco = true;
-
-    const CORAZON = 'M23.6 0c-3.4 0-6.3 2.7-7.6 5.6C14.7 2.7 11.8 0 8.4 0 3.8 0 0 3.8 0 8.4c0 9.4 9.5 11.9 16 21.2 6.1-9.3 16-12.1 16-21.2C32 3.8 28.2 0 23.6 0z';
-    const CLAVE_COPIA = 'libro-de-citas.citas';
-    let citas = [];
-
-    function cargarScript(src) {
-      return new Promise((ok, mal) => {
-        const s = document.createElement('script');
-        s.src = src;
-        s.onload = () => ok(window.MOCK_CITAS);
-        s.onerror = () => { s.remove(); mal(new Error('No se encontró ' + src)); };
-        document.head.appendChild(s);
-      });
-    }
-
-    // Sin teléfono vinculado: dev/mock.js (lista real, solo en la PC) o, si no está,
-    // dev/mock.ejemplo.js (genérica, la que se ve en GitHub Pages).
-    function citasDePrueba() {
-      return cargarScript('dev/mock.js').catch(() => cargarScript('dev/mock.ejemplo.js'));
-    }
-
-    function leerCopia() {
-      try { return JSON.parse(localStorage.getItem(CLAVE_COPIA)); } catch { return null; }
-    }
-
-    function filaCita(c) {
-      const li = document.createElement('li');
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'cita' + (c.hecha ? ' hecha' : '');
-      b.dataset.numero = c.numero;
-      b.setAttribute('aria-label', `Cita ${c.numero}: ${c.nombre}${c.hecha ? ', hecha' : ''}`);
-      b.innerHTML =
-        `<span class="corazon" aria-hidden="true"><svg viewBox="0 0 32 30"><path d="${CORAZON}"/></svg><span>${c.numero}</span></span>` +
-        `<span class="texto"><span class="nombre"></span></span>` +
-        `<span class="marca" aria-hidden="true">${c.hecha ? '✅' : ''}</span>`;
-      b.querySelector('.nombre').textContent = c.nombre;
-      li.appendChild(b);
-      return li;
-    }
-
-    function pintarProgreso() {
-      const hechas = citas.filter(c => c.hecha).length;
-      const total = citas.length;
-      document.getElementById('hechas').textContent = hechas;
-      document.getElementById('total').textContent = total;
-      document.getElementById('barra').style.width = (total ? hechas / total * 100 : 0) + '%';
-      document.querySelector('.progreso').setAttribute('aria-valuenow', hechas);
-    }
-
-    function pintarIndice() {
-      const ol = document.getElementById('indice');
-      ol.replaceChildren(...citas.map(filaCita));
-      ol.hidden = false;
-      document.getElementById('estado').hidden = true;
-      document.getElementById('azar').hidden = false;
-      pintarProgreso();
-    }
-
-    let temporizador;
-    function avisar(texto) {
-      const a = document.getElementById('aviso');
-      a.textContent = texto;
-      a.classList.add('visible');
-      clearTimeout(temporizador);
-      temporizador = setTimeout(() => a.classList.remove('visible'), 2600);
-    }
-
-    // Por ahora la cita al azar se resalta en el índice; en la fase 5 abrirá su página.
-    function citaAlAzar() {
-      const pendientes = citas.filter(c => !c.hecha);
-      if (!pendientes.length) return avisar(`¡Ya hicieron las ${citas.length} citas!`);
-      const c = pendientes[Math.floor(Math.random() * pendientes.length)];
-      const b = document.querySelector(`.cita[data-numero="${c.numero}"]`);
-      b.classList.remove('elegida');
-      void b.offsetWidth;
-      b.classList.add('elegida');
-      // Primero el foco (sin mover) y después el desplazamiento: al revés, el foco corta el scroll suave.
-      b.focus({ preventScroll: true });
-      const suave = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-      b.scrollIntoView({ block: 'center', behavior: suave ? 'smooth' : 'instant' });
-      // Algunos navegadores no animan el scroll (p. ej., con la pestaña en segundo plano): si no llegó, salta directo.
-      setTimeout(() => {
-        const r = b.getBoundingClientRect();
-        if (r.top < 0 || r.bottom > innerHeight) b.scrollIntoView({ block: 'center', behavior: 'instant' });
-      }, 900);
-      avisar(`Les toca: ${c.nombre}`);
-    }
-
-    document.getElementById('azar').addEventListener('click', citaAlAzar);
-    document.getElementById('indice').addEventListener('click', e => {
-      if (e.target.closest('.cita')) avisar('La página de cada cita llega en la fase 5.');
-    });
-
-    function mostrarError(texto) {
-      const estado = document.getElementById('estado');
-      estado.textContent = texto;
-      estado.hidden = false;
-    }
-
-    // Con teléfono vinculado: primero la última copia guardada (abre al instante y sin señal),
-    // después la versión del servidor, que reemplaza a la copia.
-    async function iniciar() {
-      const vinculo = vincularDesdeEnlace();
-      if (vinculo === 'invalido') avisar('El enlace de vinculación no es válido.');
-      if (vinculo === 'vinculado') avisar('Teléfono vinculado ❤️');
-
-      if (!leerVinculo()) {
-        document.getElementById('modo').hidden = false;
-        try { citas = await citasDePrueba(); pintarIndice(); }
-        catch { mostrarError('No se pudieron cargar las citas de ejemplo.'); }
-        return;
-      }
-
-      const copia = leerCopia();
-      if (copia) { citas = copia.citas; pintarIndice(); }
-
-      try {
-        const { citas: delServidor } = await llamar('listar');
-        citas = delServidor;
-        localStorage.setItem(CLAVE_COPIA, JSON.stringify({ citas, guardada: new Date().toISOString() }));
-        pintarIndice();
-      } catch (e) {
-        if (copia) {
-          if (e.codigo === 'sin_red') avisar('Sin conexión: ves lo último que se guardó.');
-          else avisar('No se pudo actualizar el índice.');
-        } else if (e.codigo === 'sin_red') {
-          mostrarError('Sin conexión. Abre la app una vez con señal para guardar el índice en el teléfono.');
-        } else if (e.codigo === 'no_autorizado') {
-          mostrarError('Este teléfono ya no está vinculado. Abre otra vez el enlace de vinculación.');
-        } else {
-          mostrarError('No se pudieron cargar las citas. Vuelve a abrir la app en un rato.');
-        }
-      }
-    }
-
-    document.getElementById('form-vincular').addEventListener('submit', e => {
-      e.preventDefault();
-      const resultado = vincularConTexto(document.getElementById('enlace').value);
-      if (resultado === 'vinculado') location.reload();
-      else avisar('Ese enlace no sirve: copia el enlace completo que sale al ejecutar configurar.');
-    });
-
-    // Guía de instalación: solo en iPhone/iPad, en Safari (no instalada) y hasta que se cierre.
-    const CLAVE_INSTALAR = 'libro-de-citas.guia-instalar-vista';
-    const esIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    const instalada = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-    if (esIOS && !instalada && !localStorage.getItem(CLAVE_INSTALAR)) {
-      document.getElementById('instalar').hidden = false;
-    }
-    document.getElementById('cerrar-instalar').addEventListener('click', () => {
-      localStorage.setItem(CLAVE_INSTALAR, '1');
-      document.getElementById('instalar').hidden = true;
-    });
-
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
-    }
-
-    iniciar();
-  </script>
+  <!-- La ?v= tiene que coincidir con la de APP en sw.js. onerror: un import que no se pudo
+       descargar solo avisa en la etiqueta, no en window. -->
+  <script type="module" src="js/app.js?v=3" onerror="libroNoArranco()"></script>
 </body>
 </html>

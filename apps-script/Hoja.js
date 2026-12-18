@@ -81,6 +81,38 @@ function listarCitas_() {
   }));
 }
 
+// --- ESCRITURA DESDE LA API ---
+
+const LARGO_MAXIMO_NOTA = 500;
+
+/** Guarda la nota de una cita. Con bloqueo: dos teléfonos a la vez no se pisan a medias. */
+function guardarNota_(datos) {
+  const numero = Number(datos.numero);
+  if (!Number.isInteger(numero)) throw new Error('numero_invalido');
+  const nota = String(datos.nota || '').slice(0, LARGO_MAXIMO_NOTA);
+
+  const candado = LockService.getScriptLock();
+  candado.waitLock(10000);
+  try {
+    const pestana = pestanaCitas_();
+    const fila = filaDeCita_(pestana, numero);
+    pestana.getRange(fila, COLUMNAS.indexOf('nota') + 1).setValue(nota);
+    SpreadsheetApp.flush();
+    return { numero, nota };
+  } finally {
+    candado.releaseLock();
+  }
+}
+
+/** Número de fila (1 = encabezado) de una cita; lee solo la columna de números. */
+function filaDeCita_(pestana, numero) {
+  const ultima = pestana.getLastRow();
+  const numeros = ultima < 2 ? [] : pestana.getRange(2, 1, ultima - 1, 1).getValues();
+  const i = numeros.findIndex(v => Number(v[0]) === numero);
+  if (i < 0) throw new Error('cita_inexistente');
+  return i + 2;
+}
+
 // --- AYUDANTES PRIVADOS ---
 
 function abrirLibro_() {
