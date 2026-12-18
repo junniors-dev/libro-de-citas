@@ -25,10 +25,24 @@ export function olvidarVinculo() {
 export function vincularDesdeEnlace() {
   const hash = location.hash.slice(1);
   if (!hash.startsWith('vincular=')) return null;
+  history.replaceState(null, '', location.pathname + location.search);
+  return guardarVinculo(hash);
+}
+
+/**
+ * Para la app instalada en la pantalla de inicio, que no tiene barra de direcciones
+ * (y en iPhone guarda sus datos aparte de Safari): se pega el enlace completo.
+ */
+export function vincularConTexto(texto) {
+  const i = texto.indexOf('#vincular=');
+  if (i < 0) return 'invalido';
+  return guardarVinculo(texto.slice(i + 1).trim());
+}
+
+function guardarVinculo(hash) {
   const p = new URLSearchParams(hash);
   const url = p.get('vincular') || '';
   const token = p.get('token') || '';
-  history.replaceState(null, '', location.pathname + location.search);
   const urlValida = url.startsWith(PREFIJO_VALIDO) && url.endsWith('/exec');
   if (!urlValida || !/^[a-f0-9]{64}$/.test(token)) return 'invalido';
   localStorage.setItem(CLAVE, JSON.stringify({ url, token }));

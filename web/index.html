@@ -4,9 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Índice de citas</title>
+  <meta name="theme-color" content="#f7eadb">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="iconos/favicon-32.png">
+  <!-- iPhone: icono, nombre y pantalla completa al añadirla a la pantalla de inicio -->
+  <link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Citas">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+  <!-- crossorigin: así el service worker puede guardar la hoja de estilos de las fuentes -->
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet" crossorigin="anonymous">
   <style>
     :root {
       --papel: #f7eadb;
@@ -95,15 +105,45 @@
       vertical-align: -.1em;
     }
 
-    .modo {
+    /* Tarjetas de aviso bajo el progreso: vincular el teléfono e instalar la app. */
+    .tarjeta {
       max-width: 22rem;
       margin: .9rem auto 0;
-      padding: .5rem .8rem;
+      padding: .7rem .9rem;
       border: 1.5px dashed var(--punteado);
       border-radius: .6rem;
-      font-size: .85rem;
+      font-size: .88rem;
       font-weight: 600;
+      text-align: left;
     }
+
+    .tarjeta p { margin: 0 0 .6rem; }
+
+    .tarjeta label { display: block; margin-bottom: .3rem; }
+
+    .tarjeta input {
+      width: 100%;
+      padding: .6rem .7rem;
+      border: 1.5px solid var(--punteado);
+      border-radius: .5rem;
+      background: #fffaf4;
+      color: var(--tinta);
+      font: inherit;
+      font-size: 16px; /* con menos de 16 px, el iPhone hace zoom al escribir */
+    }
+
+    .tarjeta button {
+      margin-top: .6rem;
+      padding: .55rem 1.1rem;
+      border: 0;
+      border-radius: 2rem;
+      background: var(--tinta-roja);
+      color: var(--papel);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .tarjeta :focus-visible { outline: 2px dashed var(--tinta-roja); outline-offset: 2px; }
 
     /* El libro: una página en el celular, dos páginas abiertas en pantallas anchas. */
     .libro {
@@ -334,7 +374,18 @@
       <div class="progreso-barra"><span id="barra"></span></div>
       <p><strong id="hechas">0</strong> de <span id="total">100</span></p>
     </div>
-    <p class="modo" id="modo" hidden>Citas de ejemplo: este navegador no está vinculado. Abre aquí tu enlace de vinculación.</p>
+    <div class="tarjeta" id="modo" hidden>
+      <p>Citas de ejemplo: este teléfono todavía no está vinculado.</p>
+      <form id="form-vincular">
+        <label for="enlace">Pega tu enlace de vinculación</label>
+        <input id="enlace" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…#vincular=…">
+        <button type="submit">Vincular</button>
+      </form>
+    </div>
+    <div class="tarjeta" id="instalar" hidden>
+      <p>Instálala para que abra sin señal en la cita: toca <strong>Compartir</strong> (el cuadrado con la flecha hacia arriba) y luego <strong>Añadir a pantalla de inicio</strong>.</p>
+      <button type="button" id="cerrar-instalar">Entendido</button>
+    </div>
   </header>
 
   <main class="libro">
@@ -350,7 +401,7 @@
   <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
   <script type="module">
-    import { vincularDesdeEnlace, leerVinculo, llamar } from './js/api.js';
+    import { vincularDesdeEnlace, vincularConTexto, leerVinculo, llamar } from './js/api.js';
 
     const CORAZON = 'M23.6 0c-3.4 0-6.3 2.7-7.6 5.6C14.7 2.7 11.8 0 8.4 0 3.8 0 0 3.8 0 8.4c0 9.4 9.5 11.9 16 21.2 6.1-9.3 16-12.1 16-21.2C32 3.8 28.2 0 23.6 0z';
     const CLAVE_COPIA = 'libro-de-citas.citas';
@@ -485,6 +536,30 @@
           mostrarError('No se pudieron cargar las citas. Vuelve a abrir la app en un rato.');
         }
       }
+    }
+
+    document.getElementById('form-vincular').addEventListener('submit', e => {
+      e.preventDefault();
+      const resultado = vincularConTexto(document.getElementById('enlace').value);
+      if (resultado === 'vinculado') location.reload();
+      else avisar('Ese enlace no sirve: copia el enlace completo que sale al ejecutar configurar.');
+    });
+
+    // Guía de instalación: solo en iPhone/iPad, en Safari (no instalada) y hasta que se cierre.
+    const CLAVE_INSTALAR = 'libro-de-citas.guia-instalar-vista';
+    const esIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const instalada = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+    if (esIOS && !instalada && !localStorage.getItem(CLAVE_INSTALAR)) {
+      document.getElementById('instalar').hidden = false;
+    }
+    document.getElementById('cerrar-instalar').addEventListener('click', () => {
+      localStorage.setItem(CLAVE_INSTALAR, '1');
+      document.getElementById('instalar').hidden = true;
+    });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
     }
 
     iniciar();
