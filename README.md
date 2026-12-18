@@ -33,8 +33,11 @@ Abre `http://localhost:5173`. Sin conexión con una API, la app muestra las cita
    <https://script.google.com/home/usersettings>.
 3. `clasp create --type standalone --title "Libro de citas" --rootDir apps-script`, y luego `clasp push`.
 4. Cambia `URL_PWA` en `apps-script/Api.js` por la URL de tu GitHub Pages.
-5. Implementa el proyecto como aplicación web (ejecutar como: yo; acceso: cualquier usuario) y, en el editor,
-   ejecuta `configurar('<URL /exec>')`. El registro muestra el enlace para vincular cada teléfono: es secreto.
+5. `clasp create-deployment` publica la aplicación web (ejecutar como: yo; acceso: cualquier usuario). Copia
+   `Config.local.ejemplo.js` como `apps-script/Config.local.js` con la URL `/exec` que te dé y haz `clasp push`.
+   Para los cambios siguientes usa `clasp update-deployment <id>`, así la URL no cambia.
+6. En el editor (`clasp open-script`), ejecuta `configurar`. El registro muestra el enlace para vincular cada
+   teléfono: es secreto.
 
 ## Licencia
 

@@ -58,17 +58,19 @@ const ACCIONES_ = {
 
 /**
  * Crea el token si no existe y escribe en el registro el enlace para vincular
- * cada teléfono. Pasa la URL /exec de la implementación como argumento, o
- * ejecútala sin argumento y completa la URL a mano en el enlace.
+ * cada teléfono. La URL /exec sale de Config.local.js (que no está en el repo).
  */
-function configurar(urlExec) {
+function configurar() {
+  if (typeof URL_EXEC === 'undefined') {
+    throw new Error('Falta Config.local.js con la URL /exec: cópialo de Config.local.ejemplo.js y haz clasp push.');
+  }
   const props = PropertiesService.getScriptProperties();
   let token = props.getProperty(PROP_TOKEN);
   if (!token) {
     token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
     props.setProperty(PROP_TOKEN, token);
   }
-  const url = urlExec || '<URL_EXEC>';
+  const url = URL_EXEC;
   // Fase 2: el enlace abre la página de prueba; desde la fase 4 abrirá la app.
   console.log('Enlace para vincular cada teléfono (no lo compartas):\n' +
     URL_PWA + 'prueba.html#vincular=' + encodeURIComponent(url) + '&token=' + token);
