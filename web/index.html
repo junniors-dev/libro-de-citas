@@ -336,8 +336,11 @@
 
   <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-  <script>
+  <script type="module">
+    import { vincularDesdeEnlace, leerVinculo, llamar } from './js/api.js';
+
     const CORAZON = 'M23.6 0c-3.4 0-6.3 2.7-7.6 5.6C14.7 2.7 11.8 0 8.4 0 3.8 0 0 3.8 0 8.4c0 9.4 9.5 11.9 16 21.2 6.1-9.3 16-12.1 16-21.2C32 3.8 28.2 0 23.6 0z';
+    const CLAVE_COPIA = 'libro-de-citas.citas';
     let citas = [];
 
     function cargarScript(src) {
@@ -350,10 +353,14 @@
       });
     }
 
-    // Hasta la fase 3 los datos son de prueba: dev/mock.js (lista real, fuera del repo)
-    // o, si no está, dev/mock.ejemplo.js (genérica, la que se ve en GitHub Pages).
-    function cargarCitas() {
+    // Sin teléfono vinculado: dev/mock.js (lista real, solo en la PC) o, si no está,
+    // dev/mock.ejemplo.js (genérica, la que se ve en GitHub Pages).
+    function citasDePrueba() {
       return cargarScript('dev/mock.js').catch(() => cargarScript('dev/mock.ejemplo.js'));
+    }
+
+    function leerCopia() {
+      try { return JSON.parse(localStorage.getItem(CLAVE_COPIA)); } catch { return null; }
     }
 
     function filaCita(c) {
@@ -425,12 +432,46 @@
       if (e.target.closest('.cita')) avisar('La página de cada cita llega en la fase 5.');
     });
 
-    cargarCitas()
-      .then(datos => { citas = datos; pintarIndice(); })
-      .catch(() => {
-        document.getElementById('estado').textContent =
-          'No se pudieron cargar las citas. Revisa la conexión y vuelve a abrir la app.';
-      });
+    function mostrarError(texto) {
+      const estado = document.getElementById('estado');
+      estado.textContent = texto;
+      estado.hidden = false;
+    }
+
+    // Con teléfono vinculado: primero la última copia guardada (abre al instante y sin señal),
+    // después la versión del servidor, que reemplaza a la copia.
+    async function iniciar() {
+      if (vincularDesdeEnlace() === 'invalido') avisar('El enlace de vinculación no es válido.');
+
+      if (!leerVinculo()) {
+        try { citas = await citasDePrueba(); pintarIndice(); }
+        catch { mostrarError('No se pudieron cargar las citas de ejemplo.'); }
+        return;
+      }
+
+      const copia = leerCopia();
+      if (copia) { citas = copia.citas; pintarIndice(); }
+
+      try {
+        const { citas: delServidor } = await llamar('listar');
+        citas = delServidor;
+        localStorage.setItem(CLAVE_COPIA, JSON.stringify({ citas, guardada: new Date().toISOString() }));
+        pintarIndice();
+      } catch (e) {
+        if (copia) {
+          if (e.codigo === 'sin_red') avisar('Sin conexión: ves lo último que se guardó.');
+          else avisar('No se pudo actualizar el índice.');
+        } else if (e.codigo === 'sin_red') {
+          mostrarError('Sin conexión. Abre la app una vez con señal para guardar el índice en el teléfono.');
+        } else if (e.codigo === 'no_autorizado') {
+          mostrarError('Este teléfono ya no está vinculado. Abre otra vez el enlace de vinculación.');
+        } else {
+          mostrarError('No se pudieron cargar las citas. Vuelve a abrir la app en un rato.');
+        }
+      }
+    }
+
+    iniciar();
   </script>
 </body>
 </html>

@@ -52,6 +52,8 @@ function doGet() {
 const ACCIONES_ = {
   /** Prueba de conexión de la fase 2. */
   ping: () => ({ servidor: 'libro-de-citas', hora: new Date().toISOString() }),
+  /** Todas las citas, para el índice. */
+  listar: () => ({ citas: listarCitas_() }),
 };
 
 // --- CONFIGURACIÓN INICIAL (se ejecuta a mano en el editor) ---
