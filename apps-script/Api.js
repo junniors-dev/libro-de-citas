@@ -60,6 +60,8 @@ const ACCIONES_ = {
   subirFoto: datos => subirFoto_(datos),
   /** Foto de un marco para verla en el teléfono: { numero, cual } → { jpeg }. */
   obtenerFoto: datos => obtenerFoto_(datos),
+  /** Quita la foto de un marco (a la papelera): { numero, cual }. */
+  quitarFoto: datos => quitarFoto_(datos),
 };
 
 // --- CONFIGURACIÓN INICIAL (se ejecuta a mano en el editor) ---

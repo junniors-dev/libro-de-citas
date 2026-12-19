@@ -2,7 +2,7 @@
 // Cada nota se apunta primero en el teléfono (así no se pierde sin señal) y se envía después;
 // solo se borra de la lista cuando el servidor confirma esa misma versión.
 
-import { llamar } from './api.js?v=5';
+import { llamar } from './api.js?v=6';
 
 const CLAVE = 'libro-de-citas.notas-pendientes';
 

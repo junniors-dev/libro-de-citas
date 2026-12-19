@@ -1,4 +1,4 @@
-# Libro de citas: plan (v3, 18·12·2026)
+﻿# Libro de citas: plan (v3, 18·12·2026)
 
 Una app para el iPhone que copia el librito de 100 citas. En cada cita se suben 2 fotos, que van a la carpeta de esa
 cita en Drive. Con las 2 fotos, la cita se marca sola como hecha. Tiene que funcionar **durante la cita**, aunque no
@@ -88,8 +88,8 @@ Cada fase se explica antes de hacerla y termina con algo que se puede ver o prob
 | 3 | Datos | ✅ hecha (18·12): la Sheet con las 100 carpetas y la acción `listar` | MCP de Google Drive y Google Sheets |
 | 4 | PWA instalable y offline | ✅ hecha (18·12): icono, abre en modo avión | `pwa-development` |
 | 5 | Página de cita | ✅ hecha (18·12): rutas, polaroids, nota que se guarda sola | `frontend-ui-engineering`, `web-design-guidelines`, `ui-ux-pro-max` |
-| 6 | Fotos y cola offline | ✅ publicada (18·12): falta probarla en el iPhone | navegador integrado con fotos de prueba |
-| 7 | Auto-completar | 2 fotos → hecha, con la fecha de las fotos y ✅ en la carpeta; quitar una foto (a la papelera) → pendiente y sin ✅; corazones que estallan al completar; el índice se refresca al volver a la app, para ver lo que subió el otro teléfono | MCP de Drive para comprobar el ✅ |
+| 6 | Fotos y cola offline | ✅ publicada (18·12) | navegador integrado con fotos de prueba |
+| 7 | Auto-completar | ✅ publicada (18·12): 2 fotos → hecha, con la fecha de las fotos y ✅ en la carpeta; quitar una foto (a la papelera) → pendiente y sin ✅; corazones que estallan al completar; el índice se refresca al volver a la app, para ver lo que subió el otro teléfono | MCP de Drive para comprobar el ✅ |
 | 8 | Publicar y revisar | `security-review` y `code-review`, README, vincular los 2 iPhone | `security-review`, `code-review`, `gh` |
 | 9 | Álbum | una página con todas las fotos en cuadrícula, de la más nueva a la más vieja; tocar una abre su cita | `ui-ux-pro-max`, `performance` (carga perezosa) |
 | 10 | Buscar y filtrar | buscador en el índice; filtros "pendientes / hechas"; "Cita al azar" solo entre las que cumplan el filtro | `accessibility`, `web-design-guidelines` |

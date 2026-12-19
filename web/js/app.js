@@ -1,10 +1,12 @@
 // Libro de citas: arranque, índice y rutas (#/ = índice, #/cita/88 = página de la cita).
 // Todas las ?v= tienen que coincidir con las de APP en sw.js.
 
-import { vincularDesdeEnlace, vincularConTexto, leerVinculo, llamar } from './api.js?v=5';
-import { notasPendientes, apuntarNota, enviarNotas } from './notas.js?v=5';
-import { prepararCita, pintarCita, soltarNota, estadoNota, marcarSorteada } from './cita.js?v=5';
-import { prepararFoto, guardarFoto, enviarFotos, bajarFoto, fotosPendientes } from './fotos.js?v=5';
+import { vincularDesdeEnlace, vincularConTexto, leerVinculo, llamar } from './api.js?v=6';
+import { notasPendientes, apuntarNota, enviarNotas } from './notas.js?v=6';
+import { prepararCita, pintarCita, soltarNota, estadoNota, marcarSorteada, celebrar } from './cita.js?v=6';
+import {
+  prepararFoto, guardarFoto, enviarFotos, bajarFoto, fotosPendientes, todasLasFotos, quitarFoto, olvidarFoto,
+} from './fotos.js?v=6';
 
 window.libroArranco = true;
 
@@ -54,6 +56,17 @@ async function aplicarPendientes() {
   for (const r of fotos) {
     const c = citas.find(x => x.numero === r.numero);
     if (c) c[`foto${r.cual}`] = true;
+  }
+}
+
+/**
+ * Fotos que este teléfono tiene pero que el servidor ya no (las quitó el otro): se borran de aquí.
+ * Las guardadas después de pedir la lista no se tocan: la lista todavía no las conocía.
+ */
+async function olvidarQuitadas(pedidaEn) {
+  for (const r of await todasLasFotos().catch(() => [])) {
+    const c = citas.find(x => x.numero === r.numero);
+    if (c && !r.pendiente && r.version < pedidaEn && !c[`foto${r.cual}`]) await olvidarFoto(r.numero, r.cual);
   }
 }
 
@@ -260,9 +273,16 @@ async function alElegirFoto(c, cual, archivo) {
   c[`foto${cual}`] = true;
   guardarCopia();
   mostrarVista(); // corazoncitos y "falta 1 foto"
-  if (!subir) return avisar('Citas de ejemplo: la foto queda solo en este teléfono.');
+  if (!subir) {
+    if (c.foto1 && c.foto2 && !c.hecha) {
+      actualizarCita({ numero: c.numero, hecha: true, fecha: foto.fecha });
+    } else {
+      avisar('Citas de ejemplo: la foto queda solo en este teléfono.');
+    }
+    return;
+  }
   avisar('Subiendo la foto…');
-  avisar(MENSAJES_FOTO[await enviarFotos()]);
+  avisarSubida(await enviarFotos());
 }
 
 /** Una foto que está en Drive pero no en este teléfono. Devuelve si llegó. */
@@ -275,6 +295,53 @@ async function alFaltarFoto(c, cual) {
   }
 }
 
+/** Quitar una foto: pide confirmación; con vínculo, la manda a la papelera de Drive. */
+async function alQuitarFoto(c, cual, registro) {
+  const extra = c.hecha ? ' y la cita vuelve a quedar pendiente' : '';
+  if (!confirm(`¿Quitar la foto ${cual}? Va a la papelera de Drive, donde se puede recuperar durante 30 días${extra}.`)) return;
+  const enServidor = vinculado() && !(registro?.pendiente && !navigator.onLine);
+  try {
+    await quitarFoto(c.numero, cual, { enServidor });
+  } catch (e) {
+    if (e.codigo === 'subiendo') return avisar('Espera a que la foto termine de subir.');
+    if (e.codigo === 'sin_red') return avisar('Sin señal: para quitar una foto que ya está en Drive hace falta conexión.');
+    return avisar('No se pudo quitar la foto. Inténtalo otra vez en un rato.');
+  }
+  c[`foto${cual}`] = false;
+  if (!enServidor && c.hecha && !vinculado()) Object.assign(c, { hecha: false, fecha: '' }); // citas de ejemplo
+  guardarCopia();
+  pintarIndice();
+  mostrarVista();
+  avisar('Foto quitada.');
+}
+
+let festejoReciente = false; // "¡Cita hecha!" no lo tapa el aviso de "foto guardada"
+
+function avisarSubida(resultado) {
+  if (resultado === 'ok' && festejoReciente) festejoReciente = false;
+  else avisar(MENSAJES_FOTO[resultado]);
+}
+
+/** Lo que el servidor dice de una cita tras subir o quitar una foto: hecha, fecha. */
+function actualizarCita({ numero, hecha, fecha, cual, quitada }) {
+  const c = citas.find(x => x.numero === numero);
+  if (!c) return;
+  const recien = hecha && !c.hecha;
+  c.hecha = hecha;
+  c.fecha = fecha || '';
+  if (quitada) c[`foto${cual}`] = false;
+  guardarCopia();
+  pintarIndice();
+  mostrarVista();
+  if (recien) {
+    festejoReciente = true;
+    if (vistaMostrada === numero) celebrar();
+    avisar(`¡Cita ${numero} hecha! ❤️`);
+  }
+}
+
+addEventListener('libro:cita', e => actualizarCita(e.detail));
+
 // ---------- Sincronizar ----------
 
 // Lo que quedó sin enviar sale al volver la señal o al volver a abrir la app.
@@ -286,13 +353,35 @@ async function sincronizar() {
   }
   if ((await fotosPendientes().catch(() => [])).length) {
     const resultado = await enviarFotos();
-    if (resultado === 'ok') avisar(MENSAJES_FOTO.ok);
+    if (resultado === 'ok') avisarSubida(resultado);
+  }
+}
+
+// Al volver a la app: primero sale lo pendiente, después se trae lo que hizo el otro teléfono.
+let ultimoListado = 0;
+const ESPERA_REFRESCO = 20000; // ms: no se pide la lista cada vez que se cambia de app
+
+async function refrescar() {
+  if (!vinculado() || Date.now() - ultimoListado < ESPERA_REFRESCO) return;
+  const pedidaEn = ultimoListado = Date.now();
+  try {
+    const { citas: delServidor } = await llamar('listar');
+    citas = delServidor;
+    await aplicarPendientes();
+    await olvidarQuitadas(pedidaEn);
+    guardarCopia();
+    pintarIndice();
+    mostrarVista();
+  } catch {
+    // sin señal: se queda lo que había
   }
 }
 
 addEventListener('online', sincronizar);
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') sincronizar();
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible') return;
+  await sincronizar();
+  refrescar();
 });
 
 prepararCita({
@@ -301,6 +390,7 @@ prepararCita({
   alEscribirNota,
   alElegirFoto,
   alFaltarFoto,
+  alQuitarFoto,
 });
 
 // ---------- Arranque ----------
@@ -325,9 +415,12 @@ async function iniciar() {
   await enviarNotas(); // lo escrito en este teléfono va antes de pedir la lista
 
   try {
+    const pedidaEn = Date.now();
     const { citas: delServidor } = await llamar('listar');
+    ultimoListado = pedidaEn;
     citas = delServidor;
     await aplicarPendientes();
+    await olvidarQuitadas(pedidaEn);
     guardarCopia();
     pintarIndice();
     mostrarVista();

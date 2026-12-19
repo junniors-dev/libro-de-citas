@@ -1,7 +1,8 @@
 // Fotos en el teléfono: se comprimen aquí, se guardan en IndexedDB (así se ven sin señal)
-// y se suben a Drive cuando hay conexión. Cada cambio avisa con el evento 'libro:fotos'.
+// y se suben a Drive cuando hay conexión. Cada cambio avisa con el evento 'libro:fotos';
+// lo que el servidor diga de la cita (hecha, fecha) llega con 'libro:cita'.
 
-import { llamar } from './api.js?v=5';
+import { llamar } from './api.js?v=6';
 
 const LADO_MAXIMO = 1600;  // px del lado más largo
 const CALIDAD = 0.82;      // JPEG
@@ -13,6 +14,10 @@ const enCurso = new Set(); // claves que se están subiendo ahora mismo
 
 function avisarCambio() {
   dispatchEvent(new CustomEvent('libro:fotos'));
+}
+
+function avisarCita(estado) {
+  dispatchEvent(new CustomEvent('libro:cita', { detail: estado }));
 }
 
 // ---------- IndexedDB ----------
@@ -40,11 +45,12 @@ async function operar(modo, accion) {
 
 export const leerFotoLocal = (numero, cual) => operar('readonly', a => a.get(clave(numero, cual)));
 const guardar = registro => operar('readwrite', a => a.put(registro));
-const todas = () => operar('readonly', a => a.getAll());
+const borrar = (numero, cual) => operar('readwrite', a => a.delete(clave(numero, cual)));
+export const todasLasFotos = () => operar('readonly', a => a.getAll());
 
 /** Fotos que todavía no llegaron a Drive. */
 export async function fotosPendientes() {
-  return (await todas()).filter(r => r.pendiente);
+  return (await todasLasFotos()).filter(r => r.pendiente);
 }
 
 export const estaSubiendo = (numero, cual) => enCurso.has(clave(numero, cual));
@@ -146,7 +152,7 @@ export function enviarFotos() {
         enCurso.add(r.clave);
         avisarCambio();
         try {
-          await llamar('subirFoto', { numero: r.numero, cual: r.cual, jpeg: await aBase64(r.blob), fecha: r.fecha });
+          avisarCita(await llamar('subirFoto', { numero: r.numero, cual: r.cual, jpeg: await aBase64(r.blob), fecha: r.fecha }));
         } finally {
           enCurso.delete(r.clave);
         }
@@ -188,4 +194,21 @@ export function bajarFoto(numero, cual) {
     })());
   }
   return bajando.get(k);
+}
+
+/**
+ * Quita la foto de un marco. Con enServidor, primero la manda a la papelera de Drive
+ * (necesita señal; si falla, no se borra nada aquí).
+ */
+export async function quitarFoto(numero, cual, { enServidor }) {
+  if (estaSubiendo(numero, cual)) throw Object.assign(new Error('subiendo'), { codigo: 'subiendo' });
+  if (enServidor) avisarCita({ ...(await llamar('quitarFoto', { numero, cual })), quitada: true });
+  await borrar(numero, cual);
+  avisarCambio();
+}
+
+/** La foto ya no está en Drive (la quitó el otro teléfono): se borra la copia de aquí. */
+export async function olvidarFoto(numero, cual) {
+  await borrar(numero, cual);
+  avisarCambio();
 }

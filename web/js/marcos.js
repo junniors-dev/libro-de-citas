@@ -1,7 +1,7 @@
 // Las dos polaroids de una cita: vacía (agregar), con foto (ver en grande y cambiar),
 // subiendo o sin enviar, y "cargando" cuando la foto está en Drive pero no en este teléfono.
 
-import { leerFotoLocal, estaSubiendo } from './fotos.js?v=5';
+import { leerFotoLocal, estaSubiendo } from './fotos.js?v=6';
 
 const $ = id => document.getElementById(id);
 const CAMARA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -17,7 +17,10 @@ let turno = 0;            // descarta lecturas viejas si se cambió de cita mien
 let cualElegido = null;
 const vistas = new Map(); // cual → { registro, url } de la foto que se está mostrando
 
-/** opciones: { alElegirFoto(cita, cual, archivo), alFaltarFoto(cita, cual) → Promise<boolean> } */
+/**
+ * opciones: { alElegirFoto(cita, cual, archivo), alFaltarFoto(cita, cual) → Promise<boolean>,
+ *             alQuitarFoto(cita, cual, registro) }
+ */
 export function prepararMarcos(opciones) {
   op = opciones;
   const entrada = $('elegir-foto');
@@ -41,6 +44,12 @@ export function prepararMarcos(opciones) {
     const cual = Number(visor.dataset.foto);
     visor.close();
     elegir(cual);
+  });
+  $('quitar-foto').addEventListener('click', () => {
+    const cual = Number(visor.dataset.foto);
+    const vista = vistas.get(cual);
+    visor.close();
+    if (vista && actual) op.alQuitarFoto(actual, cual, vista.registro);
   });
   $('cerrar-visor').addEventListener('click', () => visor.close());
   visor.addEventListener('click', e => { if (e.target === visor) visor.close(); }); // tocar fuera cierra
@@ -80,6 +89,7 @@ function pintarMarco(c, cual, registro, mio) {
     if (registro.pendiente) estado = estaSubiendo(c.numero, cual) ? 'subiendo…' : 'sin enviar';
     marco.setAttribute('aria-label', `Foto ${cual}: ver la foto${estado ? ', ' + estado : ''}`);
   } else if (c[`foto${cual}`]) {
+    soltarVista(cual);
     // Está en Drive (la subió el otro teléfono) pero no aquí: se baja.
     marco.classList.add('cargando');
     foto.textContent = 'Cargando la foto…';
@@ -88,6 +98,7 @@ function pintarMarco(c, cual, registro, mio) {
       if (!llego && mio === turno) foto.textContent = 'La foto está en Drive. Se verá cuando haya señal.';
     });
   } else {
+    soltarVista(cual);
     foto.innerHTML = CAMARA + 'Toca para agregar una foto';
     marco.setAttribute('aria-label', `Foto ${cual}: agregar una foto`);
   }
@@ -107,6 +118,12 @@ function urlDe(cual, registro) {
   const url = URL.createObjectURL(registro.blob);
   vistas.set(cual, { registro, url });
   return url;
+}
+
+function soltarVista(cual) {
+  const vista = vistas.get(cual);
+  if (vista) URL.revokeObjectURL(vista.url);
+  vistas.delete(cual);
 }
 
 function abrirVisor(cual) {

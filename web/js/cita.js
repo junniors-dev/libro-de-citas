@@ -1,7 +1,7 @@
 // Página de una cita: corazón, título, estado, las dos polaroids, la nota y pasar de página.
 // No sabe de rutas ni del servidor: avisa con las funciones que le pasa app.js.
 
-import { prepararMarcos, pintarMarcos, fechaLarga } from './marcos.js?v=5';
+import { prepararMarcos, pintarMarcos, fechaLarga } from './marcos.js?v=6';
 
 const $ = id => document.getElementById(id);
 const ESPERA_NOTA = 700; // ms sin escribir antes de guardar
@@ -25,7 +25,7 @@ export function prepararCita(op) {
       op.alPasar(Number(enlace.dataset.numero));
     });
   }
-  prepararMarcos({ alElegirFoto: op.alElegirFoto, alFaltarFoto: op.alFaltarFoto });
+  prepararMarcos({ alElegirFoto: op.alElegirFoto, alFaltarFoto: op.alFaltarFoto, alQuitarFoto: op.alQuitarFoto });
 
   const nota = $('nota');
   nota.addEventListener('input', () => {
@@ -108,4 +108,27 @@ export function marcarSorteada() {
   cabecera.classList.remove('sorteada');
   void cabecera.offsetWidth;
   cabecera.classList.add('sorteada');
+}
+
+/** La cita se acaba de completar: el corazón late y salen corazoncitos (sin animación si se pidió menos movimiento). */
+export function celebrar() {
+  const cabecera = $('cabecera-cita');
+  cabecera.classList.remove('festejo');
+  void cabecera.offsetWidth;
+  cabecera.classList.add('festejo');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (let i = 0; i < 12; i++) {
+    const angulo = (i / 12) * Math.PI * 2 + Math.random() * .4;
+    const distancia = 60 + Math.random() * 50;
+    const chispa = document.createElement('span');
+    chispa.className = 'chispa';
+    chispa.setAttribute('aria-hidden', 'true');
+    chispa.style.setProperty('--x', `${Math.cos(angulo) * distancia}px`);
+    chispa.style.setProperty('--y', `${Math.sin(angulo) * distancia - 20}px`);
+    chispa.style.setProperty('--giro', `${Math.round(Math.random() * 60 - 30)}deg`);
+    chispa.style.animationDelay = `${Math.random() * 120}ms`;
+    chispa.innerHTML = `<svg viewBox="0 0 32 30"><path d="${CORAZON}"/></svg>`;
+    chispa.addEventListener('animationend', () => chispa.remove());
+    cabecera.append(chispa);
+  }
 }
