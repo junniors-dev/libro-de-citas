@@ -90,13 +90,21 @@ function guardarNota_(datos) {
   const numero = Number(datos.numero);
   if (!Number.isInteger(numero)) throw new Error('numero_invalido');
   const nota = String(datos.nota || '').slice(0, LARGO_MAXIMO_NOTA);
+  // base: la nota que el teléfono vio la última vez. Si en el Sheet hay otra cosa, la cambió
+  // el otro teléfono mientras tanto: no se pisa, se avisa (choque) y la app deja elegir.
+  const base = datos.base == null ? null : String(datos.base).slice(0, LARGO_MAXIMO_NOTA);
 
   const candado = LockService.getScriptLock();
   candado.waitLock(10000);
   try {
     const pestana = pestanaCitas_();
     const fila = filaDeCita_(pestana, numero);
-    pestana.getRange(fila, COLUMNAS.indexOf('nota') + 1).setValue(nota);
+    const celda = pestana.getRange(fila, COLUMNAS.indexOf('nota') + 1);
+    const valor = celda.getValue(); // igual que la lee listar: una fecha vieja, como yyyy-MM-dd
+    const enHoja = valor instanceof Date
+      ? Utilities.formatDate(valor, Session.getScriptTimeZone(), 'yyyy-MM-dd') : String(valor);
+    if (base !== null && enHoja !== base && enHoja !== nota) return { numero, nota: enHoja, choque: true };
+    celda.setNumberFormat('@').setValue(nota); // texto tal cual: "14/02" no se vuelve fecha
     SpreadsheetApp.flush();
     return { numero, nota };
   } finally {
@@ -143,7 +151,7 @@ function leerFilas_(pestana) {
       nombre: String(v[1]),
       hecha: v[2] === true,
       fecha: v[3] instanceof Date ? Utilities.formatDate(v[3], zona, 'yyyy-MM-dd') : String(v[3] || ''),
-      nota: String(v[4] || ''),
+      nota: v[4] instanceof Date ? Utilities.formatDate(v[4], zona, 'yyyy-MM-dd') : String(v[4]),
       folderId: String(v[5] || ''),
       foto1Id: String(v[6] || ''),
       foto2Id: String(v[7] || ''),

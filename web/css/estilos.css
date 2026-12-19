@@ -615,6 +615,55 @@ h1 {
   color: #6f5049;
 }
 
+/* Los dos cambiaron la misma nota: se elige cuál queda. */
+.choque {
+  margin-top: .75rem;
+  padding: .85rem 1rem 1rem;
+  border: 1.5px dashed var(--tinta-roja);
+  border-radius: .5rem;
+  background: var(--papel-hondo);
+  font-size: 1rem;
+}
+
+.choque p { margin: 0 0 .5rem; }
+
+.choque blockquote {
+  margin: 0 0 .75rem;
+  padding: 0 0 0 .75rem;
+  border-left: 3px solid var(--rosa);
+  font-family: var(--cursiva);
+  font-size: 1.35rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.choque-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.choque-botones button {
+  min-height: 44px;
+  padding: .5rem 1rem;
+  border: 0;
+  border-radius: 2rem;
+  background: var(--tinta-roja);
+  color: var(--papel);
+  font: 700 1rem var(--letra);
+  cursor: pointer;
+}
+
+.choque-botones .secundario {
+  border: 1.5px solid var(--punteado);
+  background: transparent;
+  color: var(--tinta);
+}
+
+.choque-botones button:focus-visible { outline: 2px dashed var(--tinta-roja); outline-offset: 3px; }
+
+.polaroid.choque-foto .pie { color: var(--tinta-roja); }
+
 /* Pasar de página: cita anterior y siguiente. */
 .pasar {
   display: flex;

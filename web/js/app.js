@@ -1,12 +1,13 @@
 // Libro de citas: arranque, índice y rutas (#/ = índice, #/cita/88 = página de la cita).
 // Todas las ?v= tienen que coincidir con las de APP en sw.js.
 
-import { vincularDesdeEnlace, vincularConTexto, leerVinculo, llamar } from './api.js?v=6';
-import { notasPendientes, apuntarNota, enviarNotas } from './notas.js?v=6';
-import { prepararCita, pintarCita, soltarNota, estadoNota, marcarSorteada, celebrar } from './cita.js?v=6';
+import { vincularDesdeEnlace, vincularConTexto, leerVinculo, llamar } from './api.js?v=7';
+import { notasPendientes, apuntarNota, enviarNotas, recordarNotasDelServidor, choquesDeNotas } from './notas.js?v=7';
+import { prepararCita, pintarCita, soltarNota, estadoNota, marcarSorteada, celebrar } from './cita.js?v=7';
 import {
   prepararFoto, guardarFoto, enviarFotos, bajarFoto, fotosPendientes, todasLasFotos, quitarFoto, olvidarFoto,
-} from './fotos.js?v=6';
+  resolverChoqueDeFoto,
+} from './fotos.js?v=7';
 
 window.libroArranco = true;
 
@@ -64,10 +65,20 @@ async function aplicarPendientes() {
  * Las guardadas después de pedir la lista no se tocan: la lista todavía no las conocía.
  */
 async function olvidarQuitadas(pedidaEn) {
+  let hayQueSubir = false;
   for (const r of await todasLasFotos().catch(() => [])) {
     const c = citas.find(x => x.numero === r.numero);
-    if (c && !r.pendiente && r.version < pedidaEn && !c[`foto${r.cual}`]) await olvidarFoto(r.numero, r.cual);
+    if (!c || r.pendiente || r.version >= pedidaEn || c[`foto${r.cual}`]) continue;
+    if (r.choque) {
+      // Estaba en choque con una foto que el otro ya quitó: queda la de aquí, sin preguntar.
+      await resolverChoqueDeFoto(r.numero, r.cual, 'mia');
+      c[`foto${r.cual}`] = true;
+      hayQueSubir = true;
+    } else {
+      await olvidarFoto(r.numero, r.cual);
+    }
   }
+  return hayQueSubir;
 }
 
 // ---------- Índice ----------
@@ -247,7 +258,7 @@ async function alEscribirNota(c) {
   guardarCopia();
   estadoNota('Guardando…');
   const resultado = await enviarNotas();
-  if (vistaMostrada === c.numero) estadoNota(MENSAJES_NOTA[resultado]);
+  if (vistaMostrada === c.numero && !choquesDeNotas()[c.numero]) estadoNota(MENSAJES_NOTA[resultado]);
 }
 
 // ---------- Fotos ----------
@@ -268,7 +279,7 @@ async function alElegirFoto(c, cual, archivo) {
     return avisar('No se pudo leer esa foto. Prueba con otra.');
   }
   const subir = vinculado();
-  await guardarFoto(c.numero, cual, foto, { subir });
+  await guardarFoto(c.numero, cual, foto, { subir, habiaFoto: c[`foto${cual}`] });
   navigator.storage?.persist?.().catch(() => {}); // que el sistema no borre las fotos por falta de espacio
   c[`foto${cual}`] = true;
   guardarCopia();
@@ -315,10 +326,10 @@ async function alQuitarFoto(c, cual, registro) {
   avisar('Foto quitada.');
 }
 
-let festejoReciente = false; // "¡Cita hecha!" no lo tapa el aviso de "foto guardada"
+let avisoImportante = false; // "¡Cita hecha!" o un choque no los tapa el aviso de "foto guardada"
 
 function avisarSubida(resultado) {
-  if (resultado === 'ok' && festejoReciente) festejoReciente = false;
+  if (resultado === 'ok' && avisoImportante) avisoImportante = false;
   else avisar(MENSAJES_FOTO[resultado]);
 }
 
@@ -334,13 +345,44 @@ function actualizarCita({ numero, hecha, fecha, cual, quitada }) {
   pintarIndice();
   mostrarVista();
   if (recien) {
-    festejoReciente = true;
+    avisoImportante = true;
     if (vistaMostrada === numero) celebrar();
     avisar(`¡Cita ${numero} hecha! ❤️`);
   }
 }
 
 addEventListener('libro:cita', e => actualizarCita(e.detail));
+
+// ---------- Los dos teléfonos a la vez ----------
+
+addEventListener('libro:choque', ({ detail: d }) => {
+  const c = citas.find(x => x.numero === d.numero);
+  if (!c) return;
+  avisoImportante = true;
+  if (d.tipo === 'nota') {
+    c.nota = d.suya;
+    if (vistaMostrada === d.numero) estadoNota('');
+    avisar(`Cita ${d.numero}: tu pareja también cambió la nota. Elige cuál queda.`);
+  } else if (d.tipo === 'foto') {
+    avisar(`Cita ${d.numero}: tu pareja también puso una foto en el marco ${d.cual}. Tócala para elegir cuál queda.`);
+  } else if (d.tipo === 'movida') {
+    c[`foto${d.cual}`] = true;
+    avisar(`Cita ${d.numero}: tu pareja ya había puesto una foto en el marco ${d.desde}, así que la tuya quedó en el ${d.cual}.`);
+  }
+  guardarCopia();
+  pintarIndice();
+  mostrarVista();
+});
+
+async function alResolverFoto(c, cual, eleccion) {
+  await resolverChoqueDeFoto(c.numero, cual, eleccion);
+  c[`foto${cual}`] = true; // en Drive hay foto en ese marco: con 'suya' se baja la del otro
+  guardarCopia();
+  mostrarVista();
+  if (eleccion === 'suya') return avisar('Quedó la foto de tu pareja.');
+  avisar('Subiendo la foto…');
+  avisarSubida(await enviarFotos());
+}
 
 // ---------- Sincronizar ----------
 
@@ -349,7 +391,7 @@ async function sincronizar() {
   if (!vinculado()) return;
   if (Object.keys(notasPendientes()).length) {
     const resultado = await enviarNotas();
-    if (resultado === 'ok' && typeof vistaMostrada === 'number' && $('guardado').textContent) estadoNota(MENSAJES_NOTA.ok);
+    if (resultado === 'ok' && typeof vistaMostrada === 'number' && $('guardado').textContent && !choquesDeNotas()[vistaMostrada]) estadoNota(MENSAJES_NOTA.ok);
   }
   if ((await fotosPendientes().catch(() => [])).length) {
     const resultado = await enviarFotos();
@@ -367,11 +409,13 @@ async function refrescar() {
   try {
     const { citas: delServidor } = await llamar('listar');
     citas = delServidor;
+    recordarNotasDelServidor(citas);
     await aplicarPendientes();
-    await olvidarQuitadas(pedidaEn);
+    const hayQueSubir = await olvidarQuitadas(pedidaEn);
     guardarCopia();
     pintarIndice();
     mostrarVista();
+    if (hayQueSubir) sincronizar();
   } catch {
     // sin señal: se queda lo que había
   }
@@ -391,6 +435,7 @@ prepararCita({
   alElegirFoto,
   alFaltarFoto,
   alQuitarFoto,
+  alResolverFoto,
 });
 
 // ---------- Arranque ----------
@@ -419,6 +464,7 @@ async function iniciar() {
     const { citas: delServidor } = await llamar('listar');
     ultimoListado = pedidaEn;
     citas = delServidor;
+    recordarNotasDelServidor(citas);
     await aplicarPendientes();
     await olvidarQuitadas(pedidaEn);
     guardarCopia();

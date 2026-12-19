@@ -1,7 +1,7 @@
 // Las dos polaroids de una cita: vacía (agregar), con foto (ver en grande y cambiar),
 // subiendo o sin enviar, y "cargando" cuando la foto está en Drive pero no en este teléfono.
 
-import { leerFotoLocal, estaSubiendo } from './fotos.js?v=6';
+import { leerFotoLocal, estaSubiendo } from './fotos.js?v=7';
 
 const $ = id => document.getElementById(id);
 const CAMARA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -19,7 +19,7 @@ const vistas = new Map(); // cual → { registro, url } de la foto que se está 
 
 /**
  * opciones: { alElegirFoto(cita, cual, archivo), alFaltarFoto(cita, cual) → Promise<boolean>,
- *             alQuitarFoto(cita, cual, registro) }
+ *             alQuitarFoto(cita, cual, registro), alResolverFoto(cita, cual, 'mia'|'suya') }
  */
 export function prepararMarcos(opciones) {
   op = opciones;
@@ -51,6 +51,13 @@ export function prepararMarcos(opciones) {
     visor.close();
     if (vista && actual) op.alQuitarFoto(actual, cual, vista.registro);
   });
+  for (const [boton, eleccion] of [['quedar-mia', 'mia'], ['usar-suya', 'suya']]) {
+    $(boton).addEventListener('click', () => {
+      const cual = Number(visor.dataset.foto);
+      visor.close();
+      if (actual) op.alResolverFoto(actual, cual, eleccion);
+    });
+  }
   $('cerrar-visor').addEventListener('click', () => visor.close());
   visor.addEventListener('click', e => { if (e.target === visor) visor.close(); }); // tocar fuera cierra
 
@@ -77,7 +84,7 @@ function pintarMarco(c, cual, registro, mio) {
   const marco = document.querySelector(`.polaroid[data-foto="${cual}"]`);
   const foto = marco.querySelector('.foto');
   let estado = '';
-  marco.classList.remove('con-foto', 'cargando');
+  marco.classList.remove('con-foto', 'cargando', 'choque-foto');
 
   if (registro) {
     marco.classList.add('con-foto');
@@ -87,6 +94,10 @@ function pintarMarco(c, cual, registro, mio) {
     img.decoding = 'async';
     foto.replaceChildren(img);
     if (registro.pendiente) estado = estaSubiendo(c.numero, cual) ? 'subiendo…' : 'sin enviar';
+    if (registro.choque) {
+      estado = 'elige cuál queda';
+      marco.classList.add('choque-foto');
+    }
     marco.setAttribute('aria-label', `Foto ${cual}: ver la foto${estado ? ', ' + estado : ''}`);
   } else if (c[`foto${cual}`]) {
     soltarVista(cual);
@@ -134,6 +145,11 @@ function abrirVisor(cual) {
   $('visor-img').src = vista.url;
   $('visor-img').alt = `Foto ${cual} de ${actual.nombre}`;
   const fecha = vista.registro.fecha ? ` · ${fechaLarga(vista.registro.fecha)}` : '';
-  $('visor-titulo').textContent = `Foto ${cual}${fecha}`;
+  const choque = Boolean(vista.registro.choque);
+  $('visor-titulo').textContent = choque
+    ? `Foto ${cual}: tu pareja también puso una foto en este marco. ¿Cuál queda?`
+    : `Foto ${cual}${fecha}`;
+  $('quedar-mia').hidden = $('usar-suya').hidden = !choque;
+  $('cambiar-foto').hidden = $('quitar-foto').hidden = choque;
   visor.showModal();
 }

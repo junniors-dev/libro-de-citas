@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- crossorigin: así el service worker puede guardar la hoja de estilos de las fuentes -->
   <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet" crossorigin="anonymous">
-  <link rel="stylesheet" href="css/estilos.css?v=6">
+  <link rel="stylesheet" href="css/estilos.css?v=7">
 </head>
 <body>
   <!-- Vista 1: el índice -->
@@ -89,6 +89,15 @@
         <label for="nota">Nuestra nota</label>
         <textarea id="nota" rows="3" maxlength="500" placeholder="Lo que no queremos olvidar…"></textarea>
         <p class="guardado" id="guardado" aria-live="polite"></p>
+        <section class="choque" id="choque-nota" aria-labelledby="choque-titulo" hidden>
+          <p id="choque-titulo"><strong>Tu pareja también cambió esta nota.</strong> Arriba está la suya; lo que escribiste tú fue:</p>
+          <blockquote id="choque-mia"></blockquote>
+          <div class="choque-botones">
+            <button type="button" id="usar-mia">Usar la mía</button>
+            <button type="button" id="juntar-notas" class="secundario">Juntar las dos</button>
+            <button type="button" id="dejar-suya" class="secundario">Dejar la suya</button>
+          </div>
+        </section>
       </div>
 
       <nav class="pasar" aria-label="Otras citas">
@@ -103,6 +112,8 @@
     <img id="visor-img" alt="">
     <p class="visor-pie" id="visor-titulo"></p>
     <div class="visor-botones">
+      <button type="button" id="quedar-mia" hidden>Quedarme con esta</button>
+      <button type="button" id="usar-suya" class="secundario" hidden>Usar la de Drive</button>
       <button type="button" id="cambiar-foto">Cambiar foto</button>
       <button type="button" id="quitar-foto" class="quitar">Quitar foto</button>
       <button type="button" id="cerrar-visor" class="secundario">Cerrar</button>
@@ -129,6 +140,6 @@
 
   <!-- La ?v= tiene que coincidir con la de APP en sw.js. onerror: un import que no se pudo
        descargar solo avisa en la etiqueta, no en window. -->
-  <script type="module" src="js/app.js?v=6" onerror="libroNoArranco()"></script>
+  <script type="module" src="js/app.js?v=7" onerror="libroNoArranco()"></script>
 </body>
 </html>

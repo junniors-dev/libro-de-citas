@@ -6,6 +6,10 @@
  * Auto-completar: cuando una cita junta sus 2 fotos queda hecha, con la fecha de la foto más
  * antigua, y su carpeta gana un ✅. Quitar una foto la devuelve a pendiente y le quita el ✅.
  *
+ * Dos teléfonos: si un marco ya tiene una foto que este teléfono no conocía (reemplaza: false),
+ * no se pisa: la foto nueva va al otro marco si está libre; si no, se avisa (choque) y la app
+ * deja elegir cuál queda.
+ *
  * Seguridad: la app nunca manda ids de Drive. Pide "la foto 1 de la cita 88" y el
  * servidor busca el id en el Sheet; así no se puede leer ni pisar otro archivo.
  */
@@ -13,7 +17,10 @@
 const BYTES_MAXIMOS_FOTO = 4 * 1024 * 1024; // la app manda ~0,3–0,8 MB; esto es solo un tope
 const PATRON_FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
-/** { numero, cual: 1|2, jpeg: base64, fecha?: 'yyyy-MM-dd' } → { numero, cual, hecha, fecha } */
+/**
+ * { numero, cual: 1|2, jpeg: base64, fecha?: 'yyyy-MM-dd', reemplaza?: boolean, mover?: boolean }
+ * → { numero, cual (donde quedó), desde, movida, hecha, fecha } o { numero, cual, choque: true, … }
+ */
 function subirFoto_(datos) {
   const { numero, cual } = validarMarco_(datos);
   const bytes = decodificarJpeg_(datos.jpeg);
@@ -27,21 +34,28 @@ function subirFoto_(datos) {
     const cita = leerFila_(pestana, fila);
     if (!cita.folderId) throw new Error('cita_sin_carpeta');
 
+    let destino = cual;
+    if (cita[`foto${cual}Id`] && datos.reemplaza === false) {
+      const otro = 3 - cual;
+      if (cita[`foto${otro}Id`] || datos.mover === false) return { numero, cual, choque: true, ...estadoCita_(pestana, fila) };
+      destino = otro;
+    }
+
     const carpeta = DriveApp.getFolderById(cita.folderId);
-    const nombre = `Foto ${cual} - cita ${String(numero).padStart(3, '0')}.jpg`;
+    const nombre = `Foto ${destino} - cita ${String(numero).padStart(3, '0')}.jpg`;
     const archivo = carpeta.createFile(Utilities.newBlob(bytes, 'image/jpeg', nombre));
     if (fecha) archivo.setDescription('fecha:' + fecha);
 
-    // Si el marco ya tenía foto, la vieja va a la papelera (se puede recuperar 30 días).
-    const anterior = cita[`foto${cual}Id`];
-    pestana.getRange(fila, COLUMNAS.indexOf(`foto${cual}Id`) + 1).setValue(archivo.getId());
+    // Si el marco ya tenía foto (y se pidió reemplazarla), la vieja va a la papelera (30 días).
+    const anterior = cita[`foto${destino}Id`];
+    pestana.getRange(fila, COLUMNAS.indexOf(`foto${destino}Id`) + 1).setValue(archivo.getId());
     SpreadsheetApp.flush();
     if (anterior) mandarAPapelera_(anterior);
 
-    cita[`foto${cual}Id`] = archivo.getId();
+    cita[`foto${destino}Id`] = archivo.getId();
     // Solo al juntar las 2 fotos: una foto suelta no toca una cita que ya estaba hecha a mano.
     if (cita.foto1Id && cita.foto2Id) marcarHecha_(pestana, fila, cita, true);
-    return { numero, cual, ...estadoCita_(pestana, fila) };
+    return { numero, cual: destino, desde: cual, movida: destino !== cual, ...estadoCita_(pestana, fila) };
   } finally {
     candado.releaseLock();
   }

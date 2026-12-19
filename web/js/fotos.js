@@ -2,7 +2,7 @@
 // y se suben a Drive cuando hay conexión. Cada cambio avisa con el evento 'libro:fotos';
 // lo que el servidor diga de la cita (hecha, fecha) llega con 'libro:cita'.
 
-import { llamar } from './api.js?v=6';
+import { llamar } from './api.js?v=7';
 
 const LADO_MAXIMO = 1600;  // px del lado más largo
 const CALIDAD = 0.82;      // JPEG
@@ -125,10 +125,20 @@ function fechaTiff(v, t) {
 
 // ---------- Guardar, subir y bajar ----------
 
-/** La foto queda en el teléfono (y, si hay vínculo, en la cola para subir). */
-export async function guardarFoto(numero, cual, { blob, fecha }, { subir }) {
-  await guardar({ clave: clave(numero, cual), numero, cual, blob, fecha, pendiente: subir, version: Date.now() });
+/**
+ * La foto queda en el teléfono (y, si hay vínculo, en la cola para subir).
+ * habiaFoto: este teléfono sabía que el marco ya tenía foto en Drive, así que reemplazarla es a
+ * propósito. Si no lo sabía y el otro teléfono puso una mientras tanto, el servidor no la pisa.
+ */
+export async function guardarFoto(numero, cual, { blob, fecha }, { subir, habiaFoto }) {
+  const previo = await leerFotoLocal(numero, cual).catch(() => null);
+  const reemplaza = previo?.pendiente || previo?.choque ? (previo.reemplaza ?? true) : Boolean(habiaFoto);
+  await guardar({ clave: clave(numero, cual), numero, cual, blob, fecha, pendiente: subir, reemplaza, version: Date.now() });
   avisarCambio();
+}
+
+function avisarChoque(detalle) {
+  dispatchEvent(new CustomEvent('libro:choque', { detail: detalle }));
 }
 
 function aBase64(blob) {
@@ -142,7 +152,11 @@ function aBase64(blob) {
 
 let envio = null;
 
-/** Sube las fotos pendientes, una por una. Resultado: 'ok', 'sin_red', 'no_autorizado' o 'error'. */
+/**
+ * Sube las fotos pendientes, una por una. Resultado: 'ok', 'sin_red', 'no_autorizado' o 'error'.
+ * Si el otro teléfono ya había puesto una foto en ese marco, la de aquí va al otro marco
+ * (si está libre) o queda en choque, esperando que se elija; ambas cosas avisan con 'libro:choque'.
+ */
 export function enviarFotos() {
   envio ??= (async () => {
     try {
@@ -151,24 +165,38 @@ export function enviarFotos() {
         const r = pendientes[0];
         enCurso.add(r.clave);
         avisarCambio();
+        let res;
         try {
-          avisarCita(await llamar('subirFoto', { numero: r.numero, cual: r.cual, jpeg: await aBase64(r.blob), fecha: r.fecha }));
+          // Al otro marco solo puede ir si aquí no hay otra foto esperando para ese marco.
+          const vecina = await leerFotoLocal(r.numero, 3 - r.cual);
+          const mover = !(vecina?.pendiente || vecina?.choque);
+          res = await llamar('subirFoto', {
+            numero: r.numero, cual: r.cual, jpeg: await aBase64(r.blob), fecha: r.fecha, reemplaza: r.reemplaza, mover,
+          });
         } finally {
           enCurso.delete(r.clave);
         }
         // Si mientras subía se eligió otra foto para ese marco, esa queda pendiente y sale en la siguiente vuelta.
         const ahora = await leerFotoLocal(r.numero, r.cual);
-        if (ahora?.version === r.version) await guardar({ ...ahora, pendiente: false });
+        const igual = ahora?.version === r.version;
+        if (res.choque) {
+          if (igual) await guardar({ ...ahora, pendiente: false, choque: true });
+          avisarChoque({ tipo: 'foto', numero: r.numero, cual: r.cual });
+        } else if (res.movida) {
+          if (igual) await borrar(r.numero, r.cual);
+          await guardar({ ...r, clave: clave(r.numero, res.cual), cual: res.cual, pendiente: false, reemplaza: false });
+          avisarChoque({ tipo: 'movida', numero: r.numero, cual: res.cual, desde: r.cual });
+        } else if (igual) {
+          await guardar({ ...ahora, pendiente: false });
+        }
+        if (!res.choque) avisarCita(res);
         avisarCambio();
       }
       return 'ok';
     } catch (e) {
       return ['sin_red', 'no_autorizado'].includes(e.codigo) ? e.codigo : 'error';
-    } finally {
-      envio = null;
-      avisarCambio();
     }
-  })();
+  })().finally(() => { envio = null; avisarCambio(); }); // fuera, por lo mismo que en notas.js
   return envio;
 }
 
@@ -210,5 +238,17 @@ export async function quitarFoto(numero, cual, { enServidor }) {
 /** La foto ya no está en Drive (la quitó el otro teléfono): se borra la copia de aquí. */
 export async function olvidarFoto(numero, cual) {
   await borrar(numero, cual);
+  avisarCambio();
+}
+
+/**
+ * Los dos pusieron foto en el mismo marco. 'mia': la de este teléfono reemplaza a la de Drive
+ * (la otra va a la papelera); 'suya': se borra la de aquí y se baja la de Drive.
+ */
+export async function resolverChoqueDeFoto(numero, cual, eleccion) {
+  const r = await leerFotoLocal(numero, cual);
+  if (!r?.choque) return;
+  if (eleccion === 'mia') await guardar({ ...r, choque: false, pendiente: true, reemplaza: true, version: Date.now() });
+  else await borrar(numero, cual);
   avisarCambio();
 }

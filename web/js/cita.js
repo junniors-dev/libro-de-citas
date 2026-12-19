@@ -1,7 +1,8 @@
 // Página de una cita: corazón, título, estado, las dos polaroids, la nota y pasar de página.
 // No sabe de rutas ni del servidor: avisa con las funciones que le pasa app.js.
 
-import { prepararMarcos, pintarMarcos, fechaLarga } from './marcos.js?v=6';
+import { prepararMarcos, pintarMarcos, fechaLarga } from './marcos.js?v=7';
+import { choquesDeNotas, resolverChoqueDeNota } from './notas.js?v=7';
 
 const $ = id => document.getElementById(id);
 const ESPERA_NOTA = 700; // ms sin escribir antes de guardar
@@ -14,7 +15,7 @@ let espera = null;  // temporizador de la nota
 /**
  * Conecta los botones una sola vez.
  * opciones: { alVolver(), alPasar(numero), alEscribirNota(cita), alElegirFoto(cita, cual, archivo),
- *             alFaltarFoto(cita, cual) }
+ *             alFaltarFoto(cita, cual), alQuitarFoto(cita, cual, registro), alResolverFoto(cita, cual, 'mia'|'suya') }
  */
 export function prepararCita(op) {
   opciones = op;
@@ -25,7 +26,9 @@ export function prepararCita(op) {
       op.alPasar(Number(enlace.dataset.numero));
     });
   }
-  prepararMarcos({ alElegirFoto: op.alElegirFoto, alFaltarFoto: op.alFaltarFoto, alQuitarFoto: op.alQuitarFoto });
+  prepararMarcos({
+    alElegirFoto: op.alElegirFoto, alFaltarFoto: op.alFaltarFoto, alQuitarFoto: op.alQuitarFoto, alResolverFoto: op.alResolverFoto,
+  });
 
   const nota = $('nota');
   nota.addEventListener('input', () => {
@@ -36,6 +39,24 @@ export function prepararCita(op) {
     espera = setTimeout(soltarNota, ESPERA_NOTA);
   });
   nota.addEventListener('blur', soltarNota); // al cerrar el teclado, se guarda ya
+
+  // Choque de notas: la elegida se guarda como si se acabara de escribir.
+  const elegirNota = texto => {
+    const choque = actual && choquesDeNotas()[actual.numero];
+    if (!choque) return;
+    resolverChoqueDeNota(actual.numero);
+    $('choque-nota').hidden = true;
+    if (texto === null) return estadoNota('Quedó la nota de tu pareja.');
+    nota.value = texto(choque).slice(0, nota.maxLength);
+    actual.nota = nota.value;
+    op.alEscribirNota(actual);
+  };
+  $('usar-mia').addEventListener('click', () => elegirNota(ch => ch.mia));
+  $('juntar-notas').addEventListener('click', () => {
+    elegirNota(ch => [ch.suya, ch.mia].filter(Boolean).join('\n'));
+    nota.focus(); // por si quiere ordenar lo que quedó junto
+  });
+  $('dejar-suya').addEventListener('click', () => elegirNota(null));
 }
 
 /** Si hay una nota a medio escribir, la guarda ahora (antes de cambiar de página). */
@@ -85,6 +106,9 @@ export function pintarCita(c, { anterior, siguiente }) {
   const nota = $('nota');
   if (otra || document.activeElement !== nota) nota.value = c.nota || '';
   if (otra) estadoNota('');
+  const choque = choquesDeNotas()[c.numero];
+  $('choque-nota').hidden = !choque;
+  if (choque) $('choque-mia').textContent = choque.mia || '(la dejaste vacía)';
 
   pintarMarcos(c);
 
