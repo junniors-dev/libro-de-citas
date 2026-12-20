@@ -1,13 +1,13 @@
 // Libro de citas: arranque, índice y rutas (#/ = índice, #/cita/88 = página de la cita).
 // Todas las ?v= tienen que coincidir con las de APP en sw.js.
 
-import { vincularDesdeEnlace, vincularConTexto, leerVinculo, llamar } from './api.js?v=8';
-import { notasPendientes, apuntarNota, enviarNotas, recordarNotasDelServidor, choquesDeNotas } from './notas.js?v=8';
-import { prepararCita, pintarCita, soltarNota, estadoNota, marcarSorteada, celebrar } from './cita.js?v=8';
+import { vincularDesdeEnlace, vincularConTexto, leerVinculo, llamar } from './api.js?v=9';
+import { notasPendientes, apuntarNota, enviarNotas, recordarNotasDelServidor, choquesDeNotas } from './notas.js?v=9';
+import { prepararCita, pintarCita, soltarNota, estadoNota, marcarSorteada, celebrar } from './cita.js?v=9';
 import {
   prepararFoto, guardarFoto, enviarFotos, bajarFoto, fotosPendientes, todasLasFotos, quitarFoto, olvidarFoto,
   resolverChoqueDeFoto,
-} from './fotos.js?v=8';
+} from './fotos.js?v=9';
 
 window.libroArranco = true;
 
@@ -310,7 +310,10 @@ async function alFaltarFoto(c, cual) {
 async function alQuitarFoto(c, cual, registro) {
   const extra = c.hecha ? ' y la cita vuelve a quedar pendiente' : '';
   if (!confirm(`¿Quitar la foto ${cual}? Va a la papelera de Drive, donde se puede recuperar durante 30 días${extra}.`)) return;
-  const enServidor = vinculado() && !(registro?.pendiente && !navigator.onLine);
+  // Una foto sin subir que no reemplazaba nada se quita solo aquí: la de Drive en ese marco,
+  // si la hay, es de la pareja. Si reemplazaba una de Drive, esa también se quita (con señal).
+  const soloAqui = registro?.pendiente && (registro.reemplaza === false || !navigator.onLine);
+  const enServidor = vinculado() && !soloAqui;
   try {
     await quitarFoto(c.numero, cual, { enServidor });
   } catch (e) {

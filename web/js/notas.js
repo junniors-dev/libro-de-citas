@@ -6,7 +6,7 @@
 // antes de escribir. Si el otro teléfono la cambió entretanto, el servidor no la pisa (choque):
 // queda la del otro y lo escrito aquí se guarda aparte para que se pueda elegir.
 
-import { llamar } from './api.js?v=8';
+import { llamar } from './api.js?v=9';
 
 const CLAVE = 'libro-de-citas.notas-pendientes';
 const CLAVE_SERVIDOR = 'libro-de-citas.notas-servidor';

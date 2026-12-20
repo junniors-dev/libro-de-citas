@@ -71,11 +71,12 @@ function quitarFoto_(datos) {
     const fila = filaDeCita_(pestana, numero);
     const cita = leerFila_(pestana, fila);
     const id = cita[`foto${cual}Id`];
+    // Sin foto en ese marco no se toca nada: una cita hecha a mano (sin fotos) sigue hecha.
     if (id) {
       pestana.getRange(fila, COLUMNAS.indexOf(`foto${cual}Id`) + 1).setValue('');
       mandarAPapelera_(id);
+      if (cita.hecha === 'true') marcarHecha_(pestana, fila, cita, false);
     }
-    if (cita.hecha === 'true') marcarHecha_(pestana, fila, cita, false);
     SpreadsheetApp.flush();
     return { numero, cual, ...estadoCita_(pestana, fila) };
   } finally {

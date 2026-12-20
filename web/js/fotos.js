@@ -2,7 +2,7 @@
 // y se suben a Drive cuando hay conexión. Cada cambio avisa con el evento 'libro:fotos';
 // lo que el servidor diga de la cita (hecha, fecha) llega con 'libro:cita'.
 
-import { llamar } from './api.js?v=8';
+import { llamar } from './api.js?v=9';
 
 const LADO_MAXIMO = 1600;  // px del lado más largo
 const CALIDAD = 0.82;      // JPEG

@@ -105,7 +105,9 @@ function guardarNota_(datos) {
       ? Utilities.formatDate(valor, Session.getScriptTimeZone(), 'yyyy-MM-dd') : String(valor);
     if (base !== null && enHoja !== base && enHoja !== nota) return { numero, nota: enHoja, choque: true };
     // Como texto enriquecido se guarda tal cual: "= te quiero" no se vuelve fórmula ni "14/02" fecha.
-    celda.setNumberFormat('@').setRichTextValue(SpreadsheetApp.newRichTextValue().setText(nota).build());
+    celda.setNumberFormat('@');
+    if (nota) celda.setRichTextValue(SpreadsheetApp.newRichTextValue().setText(nota).build());
+    else celda.clearContent();
     SpreadsheetApp.flush();
     return { numero, nota };
   } finally {
