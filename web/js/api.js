@@ -34,9 +34,21 @@ export function vincularDesdeEnlace() {
  * (y en iPhone guarda sus datos aparte de Safari): se pega el enlace completo.
  */
 export function vincularConTexto(texto) {
-  const i = texto.indexOf('#vincular=');
-  if (i < 0) return 'invalido';
-  return guardarVinculo(texto.slice(i + 1).trim());
+  // El chat o el portapapeles pueden traer texto alrededor, saltos de línea o el enlace
+  // codificado otra vez: se decodifica hasta que no cambie y se buscan las dos piezas.
+  let t = String(texto || '').replace(/\s+/g, '');
+  for (let i = 0; i < 3; i++) {
+    let d;
+    try { d = decodeURIComponent(t); } catch { break; }
+    if (d === t) break;
+    t = d;
+  }
+  const url = t.match(/https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec/)?.[0];
+  const token = t.match(/token=([a-fA-F0-9]{64})(?![a-fA-F0-9])/)?.[1]?.toLowerCase();
+  if (!url) return 'sin_url';
+  if (!token) return 'sin_token';
+  localStorage.setItem(CLAVE, JSON.stringify({ url, token }));
+  return 'vinculado';
 }
 
 function guardarVinculo(hash) {

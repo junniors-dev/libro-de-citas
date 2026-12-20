@@ -1,13 +1,13 @@
 // Libro de citas: arranque, índice y rutas (#/ = índice, #/cita/88 = página de la cita).
 // Todas las ?v= tienen que coincidir con las de APP en sw.js.
 
-import { vincularDesdeEnlace, vincularConTexto, leerVinculo, llamar } from './api.js?v=9';
-import { notasPendientes, apuntarNota, enviarNotas, recordarNotasDelServidor, choquesDeNotas } from './notas.js?v=9';
-import { prepararCita, pintarCita, soltarNota, estadoNota, marcarSorteada, celebrar } from './cita.js?v=9';
+import { vincularDesdeEnlace, vincularConTexto, leerVinculo, llamar } from './api.js?v=10';
+import { notasPendientes, apuntarNota, enviarNotas, recordarNotasDelServidor, choquesDeNotas } from './notas.js?v=10';
+import { prepararCita, pintarCita, soltarNota, estadoNota, marcarSorteada, celebrar } from './cita.js?v=10';
 import {
   prepararFoto, guardarFoto, enviarFotos, bajarFoto, fotosPendientes, todasLasFotos, quitarFoto, olvidarFoto,
   resolverChoqueDeFoto,
-} from './fotos.js?v=9';
+} from './fotos.js?v=10';
 
 window.libroArranco = true;
 
@@ -488,11 +488,29 @@ async function iniciar() {
   }
 }
 
+function vincularConEnlace(texto) {
+  const resultado = vincularConTexto(texto);
+  if (resultado === 'vinculado') { location.reload(); return; }
+  if (!texto.trim()) avisar('Primero pega el enlace de vinculación.');
+  else if (resultado === 'sin_url') avisar('Al enlace le falta la dirección de Google: cópialo completo, desde https hasta el final.');
+  else avisar('Al enlace le falta el final (token=…): cópialo completo, sin cortarlo.');
+}
+
 $('form-vincular').addEventListener('submit', e => {
   e.preventDefault();
-  const resultado = vincularConTexto($('enlace').value);
-  if (resultado === 'vinculado') location.reload();
-  else avisar('Ese enlace no sirve: copia el enlace completo que sale al ejecutar configurar.');
+  vincularConEnlace($('enlace').value);
+});
+
+// En el iPhone, readText muestra un botón «Pegar» del sistema: se toca y se vincula sin escribir nada.
+$('pegar-enlace').addEventListener('click', async () => {
+  try {
+    const texto = await navigator.clipboard.readText();
+    $('enlace').value = texto;
+    vincularConEnlace(texto);
+  } catch {
+    $('enlace').focus();
+    avisar('Mantén el dedo en el recuadro y toca Pegar.');
+  }
 });
 
 // Guía de instalación: solo en iPhone/iPad, en Safari (no instalada) y hasta que se cierre.

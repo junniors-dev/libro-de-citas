@@ -132,6 +132,14 @@ h1 {
   cursor: pointer;
 }
 
+.tarjeta button.secundario {
+  background: transparent;
+  color: var(--tinta-roja);
+  box-shadow: inset 0 0 0 1.5px var(--tinta-roja);
+}
+
+.vincular-botones { display: flex; flex-wrap: wrap; gap: .5rem; }
+
 .tarjeta :focus-visible { outline: 2px dashed var(--tinta-roja); outline-offset: 2px; }
 
 /* El libro: una página en el celular, dos páginas abiertas en pantallas anchas. */

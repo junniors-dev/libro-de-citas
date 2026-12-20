@@ -1,8 +1,8 @@
 // Página de una cita: corazón, título, estado, las dos polaroids, la nota y pasar de página.
 // No sabe de rutas ni del servidor: avisa con las funciones que le pasa app.js.
 
-import { prepararMarcos, pintarMarcos, fechaLarga } from './marcos.js?v=9';
-import { choquesDeNotas, resolverChoqueDeNota } from './notas.js?v=9';
+import { prepararMarcos, pintarMarcos, fechaLarga } from './marcos.js?v=10';
+import { choquesDeNotas, resolverChoqueDeNota } from './notas.js?v=10';
 
 const $ = id => document.getElementById(id);
 const ESPERA_NOTA = 700; // ms sin escribir antes de guardar
