@@ -1,13 +1,13 @@
 // Libro de citas: arranque, índice y rutas (#/ = índice, #/cita/88 = página de la cita).
 // Todas las ?v= tienen que coincidir con las de APP en sw.js.
 
-import { vincularDesdeEnlace, vincularConTexto, leerVinculo, llamar } from './api.js?v=7';
-import { notasPendientes, apuntarNota, enviarNotas, recordarNotasDelServidor, choquesDeNotas } from './notas.js?v=7';
-import { prepararCita, pintarCita, soltarNota, estadoNota, marcarSorteada, celebrar } from './cita.js?v=7';
+import { vincularDesdeEnlace, vincularConTexto, leerVinculo, llamar } from './api.js?v=8';
+import { notasPendientes, apuntarNota, enviarNotas, recordarNotasDelServidor, choquesDeNotas } from './notas.js?v=8';
+import { prepararCita, pintarCita, soltarNota, estadoNota, marcarSorteada, celebrar } from './cita.js?v=8';
 import {
   prepararFoto, guardarFoto, enviarFotos, bajarFoto, fotosPendientes, todasLasFotos, quitarFoto, olvidarFoto,
   resolverChoqueDeFoto,
-} from './fotos.js?v=7';
+} from './fotos.js?v=8';
 
 window.libroArranco = true;
 

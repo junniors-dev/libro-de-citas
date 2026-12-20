@@ -90,7 +90,7 @@ Cada fase se explica antes de hacerla y termina con algo que se puede ver o prob
 | 5 | Página de cita | ✅ hecha (18·12): rutas, polaroids, nota que se guarda sola | `frontend-ui-engineering`, `web-design-guidelines`, `ui-ux-pro-max` |
 | 6 | Fotos y cola offline | ✅ publicada (18·12) | navegador integrado con fotos de prueba |
 | 7 | Auto-completar | ✅ publicada (18·12): 2 fotos → hecha, con la fecha de las fotos y ✅ en la carpeta; quitar una foto (a la papelera) → pendiente y sin ✅; corazones que estallan al completar; el índice se refresca al volver a la app, para ver lo que subió el otro teléfono | MCP de Drive para comprobar el ✅ |
-| 8 | Publicar y revisar | ✅ choques entre los 2 teléfonos (19·12); falta `security-review` y `code-review`, README, vincular los 2 iPhone | `security-review`, `code-review`, `gh` |
+| 8 | Publicar y revisar | ✅ choques entre los 2 teléfonos y revisión de seguridad (19·12); falta `code-review`, README, vincular los 2 iPhone | `security-review`, `code-review`, `gh` |
 | 9 | Álbum | una página con todas las fotos en cuadrícula, de la más nueva a la más vieja; tocar una abre su cita | `ui-ux-pro-max`, `performance` (carga perezosa) |
 | 10 | Buscar y filtrar | buscador en el índice; filtros "pendientes / hechas"; "Cita al azar" solo entre las que cumplan el filtro | `accessibility`, `web-design-guidelines` |
 | 11 | Citas propias | las 8 "Creá tu propia cita" (96–103) se pueden renombrar desde el teléfono; el servidor cambia la fila y el nombre de la carpeta | `google-apps-script`, MCP de Drive |
